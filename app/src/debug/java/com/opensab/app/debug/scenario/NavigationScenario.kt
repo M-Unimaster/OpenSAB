@@ -3,6 +3,7 @@ package com.opensab.app.debug.scenario
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -199,7 +200,7 @@ fun NavigationScenarioHost(scenario: NavigationScenario, exit: () -> Unit) {
         onCancel = { runId, isSimulation -> scenario.crash.cancelIfCurrent(runId, simulationOnly = isSimulation) },
         onDismiss = { runId -> scenario.crash.dismissIfCurrent(runId) },
     ) {
-        val navigator = rememberAppNavigator(AppRoute.Scan, scenario.connected.collectAsState(), exit)
+        val navigator = rememberAppNavigator(AppRoute.Scan, scenario.connected.collectAsState(), exit = exit)
         val menuInFront = navigator.isMenuInFront
         DisposableEffect(menuInFront) {
             scenario.menuInFront.value = menuInFront
@@ -243,14 +244,20 @@ private fun screens(scenario: NavigationScenario, navigator: AppNavigator): (App
     entry<AppRoute.RideDetail> { route ->
         Named("Ride ${route.rideId}", "Leave ${route.rideId}") { navigator.dispatch(TabAction.Close(route)) }
     }
-    entry<AppRoute.Settings> { Named("Every setting", "Permissions") { navigator.dispatch(TabAction.Push(AppRoute.Permissions())) } }
+    entry<AppRoute.Settings> {
+        Column {
+            Named("Every setting", "Permissions") { navigator.dispatch(TabAction.Push(AppRoute.Permissions)) }
+            Button(navigator::openSetup) { Text("Assistant") }
+        }
+    }
+    entry<AppRoute.Setup> { route -> Named("The assistant", "Leave it") { navigator.dispatch(TabAction.Close(route)) } }
     entry<AppRoute.Maintenance> { route -> Named("The maintenance", "Leave it") { navigator.dispatch(TabAction.Close(route)) } }
     entry<AppRoute.Permissions> { route -> Named("The permissions", "Leave them") { navigator.dispatch(TabAction.Close(route)) } }
 }
 
 @Composable
 private fun Named(name: String, action: String, onAction: () -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(Modifier.fillMaxWidth().safeDrawingPadding()) {
         Text(name)
         Button(onAction) { Text(action) }
     }
