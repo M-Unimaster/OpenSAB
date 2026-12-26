@@ -462,6 +462,67 @@ class NotificationDispatcherTest {
         assertNull(collected.instructions.last())
     }
 
+    private fun calimoto(title: String, text: String) = ListenedNotification<String, String>(
+        key = "calimoto",
+        packageName = "com.calimoto.calimoto",
+        isForegroundService = true,
+        texts = mapOf(EXTRA_TITLE to title, EXTRA_TEXT to text)
+    )
+
+    /** calimoto gives its guidance no category, unlike the other navigation apps. */
+    @Test
+    fun calimotoGuidanceIsReadWithoutACategory() = runTest {
+        val collected = collectAll()
+
+        dispatcher.onPosted(calimoto("in 2 kilometers Turn right", "Turn right onto Kerkstraat"), drawing(null))
+
+        assertEquals(ManeuverType.TURN_RIGHT, collected.instructions.single()?.maneuver)
+        assertEquals("com.calimoto.calimoto", collected.instructions.single()?.sourcePackage)
+    }
+
+    @Test
+    fun whatCalimotoPostsWithoutGuidingTouchesNoOtherAppsManeuver() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps(), drawing(departArrow))
+
+        val outcome = dispatcher.onPosted(calimoto("Recording", "12 km"), drawing(null))
+        dispatcher.onRemoved(calimoto("Recording", "12 km"))
+
+        assertEquals(PostedOutcome.Ignored, outcome)
+        assertEquals(1, collected.instructions.size)
+    }
+
+    @Test
+    fun whatStraysFromTheFormSeenIsNotEnoughToTakeOverFromMapsNorToKeepCalimotosTurn() = runTest {
+        val collected = collectAll()
+        for ((title, text) in listOf(
+            "2 min Turn right" to "Turn right onto Kerkstraat",
+            "Navigation paused in 2 kilometers Turn right" to "Turn right onto Kerkstraat",
+            "12 km Recording ride" to "Recording ride",
+            "15 minutes Paused" to "Paused",
+            "in 2 kilometers Turn right" to "Turn right — Navigation paused",
+            "in 700 meters At the roundabout, take exit 2" to "At the roundabout, take exit 2. Navigation paused"
+        )) {
+            dispatcher.onPosted(maps(), drawing(departArrow))
+            dispatcher.onPosted(calimoto(title, text), drawing(null))
+            assertEquals(title, "com.google.android.apps.maps", collected.instructions.last()?.sourcePackage)
+
+            dispatcher.onPosted(calimoto("in 2 kilometers Turn right", "Turn right onto Kerkstraat"), drawing(null))
+            dispatcher.onPosted(calimoto(title, text), drawing(null))
+            assertNull(title, collected.instructions.last())
+        }
+    }
+
+    @Test
+    fun calimotosManeuverGoesWhenItsNotificationStopsGuiding() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(calimoto("in 2 kilometers Turn right", "Turn right onto Kerkstraat"), drawing(null))
+
+        dispatcher.onPosted(calimoto("Recording", "12 km"), drawing(null))
+
+        assertNull(collected.instructions.last())
+    }
+
     private fun osmAnd(title: String, postTimeMillis: Long = 0, summary: Boolean = true) =
         ListenedNotification<String, String>(
             key = if (summary) "osmand" else "osmand-watch",
