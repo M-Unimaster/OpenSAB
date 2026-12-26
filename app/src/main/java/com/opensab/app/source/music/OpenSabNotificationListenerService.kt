@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.app.Person
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
@@ -13,16 +14,21 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.core.os.BundleCompat
 import com.opensab.app.di.InterceptGpsNotifications
+import com.opensab.app.R
 import com.opensab.app.source.backgroundActivityStartOptions
 import com.opensab.app.source.call.AndroidPhoneCalls
 import com.opensab.app.source.nav.MapsArrowCatalog
+import com.opensab.app.source.nav.NavigationAppTexts
 import com.opensab.domain.call.CallNotificationBus
 import com.opensab.domain.call.CallShade
 import com.opensab.domain.message.HistoricMessage
 import com.opensab.domain.message.MessageNotificationBus
 import com.opensab.domain.nav.ArrowBits
 import com.opensab.domain.nav.ArrowRecognition
+import com.opensab.domain.nav.IconPixels
+import com.opensab.domain.nav.NavigationAppView
 import com.opensab.domain.nav.NavigationNotificationBus
+import com.opensab.domain.notifications.GuidanceOrder
 import com.opensab.domain.notifications.ListenedNotification
 import com.opensab.domain.notifications.NotificationAction
 import com.opensab.domain.notifications.NotificationDispatcher
@@ -56,7 +62,13 @@ class OpenSabNotificationListenerService : NotificationListenerService() {
     lateinit var navigationBus: NavigationNotificationBus
 
     @Inject
+    lateinit var guidanceOrder: GuidanceOrder
+
+    @Inject
     lateinit var arrowCatalog: MapsArrowCatalog
+
+    @Inject
+    lateinit var navigationTexts: NavigationAppTexts
 
     @Inject
     lateinit var phoneCalls: AndroidPhoneCalls
@@ -80,6 +92,7 @@ class OpenSabNotificationListenerService : NotificationListenerService() {
             opensScreen = { it.opensScreen },
             isOfThePhone = phoneCalls::isOfThePhone,
             callAudio = phoneCalls::audioNow,
+            guidanceOrder = guidanceOrder,
             sendReply = ::sendReply
         )
     }
@@ -102,6 +115,8 @@ class OpenSabNotificationListenerService : NotificationListenerService() {
             dispatcher.onListenerConnected(active.values.asSequence().mapNotNull { it.toListened() }) { active[it.key]?.drawArrow() }
         } catch (_: SecurityException) {
             Log.w("Cannot restore calls and guidance after listener reconnect")
+            // An app that may be gone must not hold back the others.
+            guidanceOrder.clear()
         }
         Log.i("Notification listener connected: media and navigation access available")
     }
@@ -208,7 +223,8 @@ class OpenSabNotificationListenerService : NotificationListenerService() {
                     timestampMillis = message.timestamp
                 )
             },
-            actions = notification?.let(::actionsOf).orEmpty()
+            actions = notification?.let(::actionsOf).orEmpty(),
+            navigationApp = ViewOf(this)
         )
     }
 
@@ -269,9 +285,19 @@ class OpenSabNotificationListenerService : NotificationListenerService() {
     private fun PendingIntent.sendFromBackground(fillIn: Intent? = null) =
         send(this@OpenSabNotificationListenerService, 0, fillIn, null, null, null, if (opensScreen) backgroundActivityStartOptions() else null)
 
-    /** The large icon as [ArrowBits], or `null`; a drawing that throws is logged and read as no arrow. */
-    private fun StatusBarNotification.drawArrow(): ArrowBits? = try {
-        notification?.getLargeIcon()?.loadDrawable(this@OpenSabNotificationListenerService)?.let(arrowCatalog::arrowOf)
+    /** Asked only by the readers that need it, so a notification of any other app costs nothing here. */
+    private inner class ViewOf(private val posted: StatusBarNotification) : NavigationAppView {
+        override val languages: List<Map<String, String>>
+            get() = navigationTexts.languages(posted.packageName) { dispatcher.readAgain(posted.packageName) }
+        override val offRoute: String get() = getString(R.string.gpx_route_off)
+        override fun icon(): IconPixels? = posted.drawIcon(arrowCatalog::pixelsOf)
+    }
+
+    private fun StatusBarNotification.drawArrow(): ArrowBits? = drawIcon(arrowCatalog::arrowOf)
+
+    /** The large icon through [draw], or `null`; a drawing that throws is logged and read as no arrow. */
+    private fun <T : Any> StatusBarNotification.drawIcon(draw: (Drawable) -> T?): T? = try {
+        notification?.getLargeIcon()?.loadDrawable(this@OpenSabNotificationListenerService)?.let(draw)
     } catch (e: Exception) {
         Log.w(e, "%s arrow could not be drawn", MapsArrowCatalog.labelFor(packageName))
         null

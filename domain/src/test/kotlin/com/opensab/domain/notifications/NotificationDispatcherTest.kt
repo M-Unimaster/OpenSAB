@@ -7,8 +7,11 @@ import com.opensab.domain.message.MessageNotificationEvent
 import com.opensab.domain.nav.ArrowBits
 import com.opensab.domain.nav.ArrowMatch
 import com.opensab.domain.nav.ArrowRecognition
+import com.opensab.domain.nav.DefaultNavigationManager
+import com.opensab.domain.nav.IconPixels
 import com.opensab.domain.nav.ManeuverType
 import com.opensab.domain.nav.NavInstruction
+import com.opensab.domain.nav.NavigationAppView
 import com.opensab.domain.nav.NavigationNotificationBus
 import com.opensab.domain.notifications.ListenedNotification.Companion.EXTRA_CALL_TYPE
 import com.opensab.domain.notifications.ListenedNotification.Companion.EXTRA_SUB_TEXT
@@ -47,7 +50,10 @@ class NotificationDispatcherTest {
     private var phoneApp: String? = null
     private var audio = "normal"
 
-    private val dispatcher = NotificationDispatcher<String, String>(
+    private val guidanceOrder = GuidanceOrder()
+    private val dispatcher = newDispatcher()
+
+    private fun newDispatcher() = NotificationDispatcher<String, String>(
         callBus = callBus,
         messageBus = messageBus,
         navigationBus = navigationBus,
@@ -60,6 +66,7 @@ class NotificationDispatcherTest {
         opensScreen = { it == "answer" },
         isOfThePhone = { it == phoneApp },
         callAudio = { audio },
+        guidanceOrder = guidanceOrder,
         sendReply = { packageName, action, text -> sentReplies += Triple(packageName, action, text); true }
     )
 
@@ -453,6 +460,271 @@ class NotificationDispatcherTest {
         assertEquals("app.organicmaps", outcome.instruction.sourcePackage)
         dispatcher.onRemoved(organic)
         assertNull(collected.instructions.last())
+    }
+
+    private fun osmAnd(title: String, postTimeMillis: Long = 0, summary: Boolean = true) =
+        ListenedNotification<String, String>(
+            key = if (summary) "osmand" else "osmand-watch",
+            packageName = "net.osmand.plus",
+            category = "navigation",
+            isGroupSummary = summary,
+            postTimeMillis = postTimeMillis,
+            texts = mapOf(EXTRA_TITLE to title)
+        )
+
+    @Test
+    fun pausingOsmAndRetiresItsManeuver() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(osmAnd("200 m • Head"), drawing(null))
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+
+        assertEquals(PostedOutcome.Ignored, dispatcher.onPosted(osmAnd("Navigation"), drawing(null)))
+
+        assertNull(collected.instructions.last())
+        assertEquals("OsmAnd has no drawing to compare", 0, arrowDraws)
+    }
+
+    @Test
+    fun osmAndsCopyForWatchesNeitherShowsNorRetiresAnything() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(osmAnd("200 m • Head"), drawing(null))
+        dispatcher.onPosted(osmAnd("180 m • Head", summary = false), drawing(null))
+        dispatcher.onPosted(osmAnd("Navigation", summary = false), drawing(null))
+        dispatcher.onRemoved(osmAnd("Navigation", summary = false))
+
+        assertEquals(listOf("200 m"), collected.instructions.map { it?.distanceFormatted })
+    }
+
+    /** OsmAnd's service keeps one notification: when the guidance ends and a recording goes on, it changes in place. */
+    @Test
+    fun aGuidanceNotificationThatStopsBeingOneRetiresTheManeuver() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(osmAnd("200 m • Head"), drawing(null))
+
+        dispatcher.onPosted(osmAnd("Recording").copy(category = null), drawing(null))
+
+        assertNull(collected.instructions.last())
+    }
+
+    @Test
+    fun ofTwoAppsGuidingAtOnceTheOneThatStartedLastStays() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps(), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("200 m • Head"), drawing(null))
+        assertEquals(PostedOutcome.Ignored, dispatcher.onPosted(maps(title = "Gira"), drawing(departArrow)))
+        dispatcher.onPosted(osmAnd("180 m • Head"), drawing(null))
+
+        assertEquals(listOf("", "200 m", "180 m"), collected.instructions.map { it?.distanceFormatted })
+
+        dispatcher.onPosted(osmAnd("Navigation"), drawing(null))
+        dispatcher.onPosted(maps(title = "Gira"), drawing(departArrow))
+        assertEquals("Gira", collected.instructions.last()?.title)
+    }
+
+    /** Only the notification that guides counts: dismissing another of the same app restarts nothing. */
+    @Test
+    fun removingOsmAndsCopyForWatchesDoesNotLetItTakeOverFromMaps() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(osmAnd("200 m • Head", postTimeMillis = 1000), drawing(null))
+        dispatcher.onPosted(maps().copy(postTimeMillis = 2000), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("190 m • Head", postTimeMillis = 3000), drawing(null))
+
+        dispatcher.onRemoved(osmAnd("190 m • Head", postTimeMillis = 3000, summary = false))
+        dispatcher.onPosted(osmAnd("170 m • Head", postTimeMillis = 4000), drawing(null))
+        assertEquals("com.google.android.apps.maps", collected.instructions.last()?.sourcePackage)
+
+        dispatcher.onRemoved(osmAnd("170 m • Head", postTimeMillis = 4000))
+        dispatcher.onPosted(osmAnd("900 m • Head", postTimeMillis = 5000), drawing(null))
+        assertEquals("a new route does take over", "900 m", collected.instructions.last()?.distanceFormatted)
+    }
+
+    /** The phone app's notification names the call without looking like one, and is no guidance of anybody. */
+    @Test
+    fun aCallOfThePhoneAndTheGuidanceOfOsmAndLeaveEachOtherAlone() = runTest {
+        phoneApp = "com.google.android.dialer"
+        val call = dialer(2).copy(category = null, template = null, isOngoing = true)
+        val guidance = osmAnd("200 m • Head", postTimeMillis = 1000)
+        val collected = collectAll()
+
+        dispatcher.onPosted(guidance, drawing(null))
+        dispatcher.onPosted(call, drawing(null))
+        assertEquals(DIALER_KEY, (collected.calls.last() as CallNotificationEvent.Posted).notification.key)
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+
+        dispatcher.onListenerDisconnected()
+        dispatcher.onListenerConnected(sequenceOf(guidance, call))
+        assertEquals(DIALER_KEY, collected.calls.filterIsInstance<CallNotificationEvent.Posted>().last().notification.key)
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+
+        dispatcher.onRemoved(call)
+        assertEquals(CallNotificationEvent.Removed(DIALER_KEY), collected.calls.last())
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+    }
+
+    private var osmAndTexts = emptyList<Map<String, String>>()
+
+    /** As the phone does it: the texts of the app arrive after its first notification was read. */
+    private fun turningRight(distance: String) = osmAnd("$distance • Turn right").copy(
+        navigationApp = object : NavigationAppView {
+            override val languages get() = osmAndTexts
+            override val offRoute = ""
+            override fun icon(): IconPixels? = null
+        }
+    )
+
+    @Test
+    fun textsThatArriveLateNameTheTurnOnTheCluster() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(turningRight("200 m"), drawing(null))
+        dispatcher.onPosted(turningRight("180 m"), drawing(null))
+        assertEquals(ManeuverType.UNKNOWN, collected.instructions.last()?.maneuver)
+
+        osmAndTexts = listOf(mapOf("route_tr" to "Turn right"))
+        dispatcher.readAgain("net.osmand.plus")
+
+        assertEquals(ManeuverType.TURN_RIGHT, collected.instructions.last()?.maneuver)
+        assertEquals("180 m", collected.instructions.last()?.distanceFormatted)
+        assertEquals("net.osmand.plus", collected.instructions.last()?.sourcePackage)
+    }
+
+    @Test
+    fun textsThatArriveLateBringBackNoGuidanceThatIsOverNorReplaceAnotherApps() = runTest {
+        val collected = collectAll()
+        osmAndTexts = listOf(mapOf("route_tr" to "Turn right"))
+        fun nothingChanges(why: String) {
+            val before = collected.instructions.toList()
+            dispatcher.readAgain("net.osmand.plus")
+            assertEquals(why, before, collected.instructions)
+        }
+
+        dispatcher.onPosted(turningRight("200 m"), drawing(null))
+        dispatcher.onRemoved(turningRight("200 m"))
+        nothingChanges("removed")
+
+        dispatcher.onPosted(turningRight("200 m"), drawing(null))
+        dispatcher.onPosted(osmAnd("Navigation"), drawing(null))
+        nothingChanges("paused")
+
+        dispatcher.onPosted(turningRight("200 m"), drawing(null))
+        dispatcher.onPosted(maps(), drawing(departArrow))
+        nothingChanges("Maps started after it")
+
+        dispatcher.onRemoved(maps())
+        dispatcher.onPosted(turningRight("200 m"), drawing(null))
+        navigationBus.setAccepting(false)
+        navigationBus.setAccepting(true)
+        nothingChanges("the rider turned it off and on again")
+
+        dispatcher.onListenerDisconnected()
+        nothingChanges("the listener is gone")
+    }
+
+    @Test
+    fun anAppThatGoesSilentGivesWayToTheOtherOne() = runTest {
+        val collected = collectAll()
+        val silent = DefaultNavigationManager.APP_SILENT_MILLIS
+        dispatcher.onPosted(maps(), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("200 m • Head"), drawing(null))
+        dispatcher.onPosted(maps(title = "Pronto").copy(postTimeMillis = silent - 1), drawing(departArrow))
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+
+        dispatcher.onPosted(maps(title = "Gira").copy(postTimeMillis = silent), drawing(departArrow))
+
+        assertEquals("Gira", collected.instructions.last()?.title)
+    }
+
+    /** Maps spoke last, but OsmAnd started last: losing the listener for a moment changes neither. */
+    @Test
+    fun reconnectingKeepsTheClusterWithTheAppThatStartedLast() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps().copy(postTimeMillis = 1000), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("200 m • Head", postTimeMillis = 2000), drawing(null))
+        val latestOfMaps = maps(title = "Gira").copy(postTimeMillis = 3000)
+        assertEquals(PostedOutcome.Ignored, dispatcher.onPosted(latestOfMaps, drawing(departArrow)))
+
+        repeat(2) {
+            dispatcher.onListenerDisconnected()
+            assertNull(collected.instructions.last())
+            dispatcher.onListenerConnected(sequenceOf(latestOfMaps, osmAnd("200 m • Head", postTimeMillis = 2000))) { departArrow }
+            assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+        }
+
+        dispatcher.onPosted(osmAnd("180 m • Head", postTimeMillis = 4000), drawing(null))
+        assertEquals("180 m", collected.instructions.last()?.distanceFormatted)
+        assertEquals(PostedOutcome.Ignored, dispatcher.onPosted(maps(title = "Sigue").copy(postTimeMillis = 5000), drawing(departArrow)))
+    }
+
+    /** Android may bring the listener back as another instance, and the old one say goodbye after it is in. */
+    @Test
+    fun anotherListenerInstanceKeepsTheOrderToo() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps().copy(postTimeMillis = 1000), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("200 m • Head", postTimeMillis = 2000), drawing(null))
+
+        val another = newDispatcher()
+        another.onListenerConnected(sequenceOf(maps().copy(postTimeMillis = 3000), osmAnd("200 m • Head", postTimeMillis = 2000))) { departArrow }
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+
+        dispatcher.onListenerDisconnected()
+        assertEquals(PostedOutcome.Ignored, another.onPosted(maps().copy(postTimeMillis = 4000), drawing(departArrow)))
+        another.onPosted(osmAnd("180 m • Head", postTimeMillis = 5000), drawing(null))
+        assertEquals("180 m", collected.instructions.last()?.distanceFormatted)
+    }
+
+    @Test
+    fun anAppGoneWhileDisconnectedLosesItsPlace() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps().copy(postTimeMillis = 1000), drawing(departArrow))
+        dispatcher.onPosted(osmAnd("200 m • Head", postTimeMillis = 2000), drawing(null))
+
+        dispatcher.onListenerDisconnected()
+        dispatcher.onListenerConnected(sequenceOf(maps(title = "Gira").copy(postTimeMillis = 3000))) { departArrow }
+        assertEquals("Gira", collected.instructions.last()?.title)
+        assertTrue(dispatcher.onPosted(maps(title = "Sigue").copy(postTimeMillis = 4000), drawing(departArrow)) is PostedOutcome.Navigation)
+
+        dispatcher.onPosted(osmAnd("900 m • Head", postTimeMillis = 5000), drawing(null))
+        dispatcher.onPosted(maps().copy(postTimeMillis = 6000), drawing(departArrow))
+        assertEquals("it starts again, and last", "900 m", collected.instructions.last()?.distanceFormatted)
+    }
+
+    @Test
+    fun anAppThatStartedWhileDisconnectedComesAfterTheKnownOnes() = runTest {
+        val collected = collectAll()
+        dispatcher.onPosted(maps().copy(postTimeMillis = 1000), drawing(departArrow))
+
+        dispatcher.onListenerDisconnected()
+        val active = sequenceOf(maps(title = "Gira").copy(postTimeMillis = 3000), osmAnd("200 m • Head", postTimeMillis = 2000))
+        dispatcher.onListenerConnected(active) { departArrow }
+
+        assertEquals("200 m", collected.instructions.last()?.distanceFormatted)
+    }
+
+    @Test
+    fun anAppSilentForTooLongDoesNotKeepItsPlaceOnReconnecting() = runTest {
+        val silent = DefaultNavigationManager.APP_SILENT_MILLIS
+        for ((age, winner) in listOf(silent - 1 to "net.osmand.plus", silent to "com.google.android.apps.maps")) {
+            val collected = collectAll()
+            dispatcher.onPosted(maps().copy(postTimeMillis = 1000), drawing(departArrow))
+            dispatcher.onPosted(osmAnd("200 m • Head", postTimeMillis = 2000), drawing(null))
+
+            dispatcher.onListenerDisconnected()
+            val active = sequenceOf(osmAnd("200 m • Head", postTimeMillis = 2000), maps().copy(postTimeMillis = 2000 + age))
+            dispatcher.onListenerConnected(active) { departArrow }
+
+            assertEquals(winner, collected.instructions.last()?.sourcePackage)
+            dispatcher.onRemoved(maps())
+            dispatcher.onRemoved(osmAnd("200 m • Head"))
+        }
+    }
+
+    /** With nothing known of before, the time of the last post is all there is to tell who started last. */
+    @Test
+    fun connectingForTheFirstTimeTakesTheLastToSpeakForTheLastToStart() = runTest {
+        val collected = collectAll()
+        val active = sequenceOf(maps().copy(postTimeMillis = 3000), osmAnd("200 m • Head", postTimeMillis = 2000))
+        dispatcher.onListenerConnected(active) { departArrow }
+
+        assertEquals("com.google.android.apps.maps", collected.instructions.last()?.sourcePackage)
     }
 
     @Test
