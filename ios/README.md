@@ -53,3 +53,11 @@ establish verification or grant a display. A missing firmware service is
 reportable during inspection and prevents a profile-specific full test.
 Each new attempt needs a new adapter, central and selection, including after
 timeout. InspectionTests and SABDiscoveryTests use synthetic data.
+
+## Selected link contract
+
+AppleLinkPort adapts one already selected, discovered peripheral. AppleGattTransport
+serializes requests, distinguishes write budgets, confirms subscriptions, and
+retires the link on ambiguous cancellation. The port carries only allowlisted
+channel names, transient request numbers and operation bytes. Do not retain or
+log payloads. Kotlin tests use a synthetic port and a virtual clock.
