@@ -1,0 +1,7 @@
+- El primer arranque te guía paso a paso por la configuración.
+- El próximo giro sigue visible abajo en el cuadro mientras usas otros menús.
+- El cuadro puede ir en un idioma distinto al de la app.
+- Indicaciones giro a giro de OsmAnd y calimoto (experimental).
+- Puedes silenciar los menús y mantener el resto de la voz.
+- Pitidos de la piña más altos y ajustables: Suave, Normal o Alto.
+- Los waypoints GPX y las miniaturas de rutas cargan más rápido.

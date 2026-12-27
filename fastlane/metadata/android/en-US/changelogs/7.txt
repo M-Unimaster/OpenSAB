@@ -1,0 +1,7 @@
+- First launch now walks you through setup step by step.
+- Your next turn stays at the bottom of the dash while you use other menus.
+- The dash can use a different language from the app.
+- Turn-by-turn directions from OsmAnd and calimoto (experimental).
+- Silence the menus and keep the rest of the voice.
+- Louder handlebar beeps, with three levels: Soft, Normal and Loud.
+- GPX waypoints and route thumbnails load faster.
