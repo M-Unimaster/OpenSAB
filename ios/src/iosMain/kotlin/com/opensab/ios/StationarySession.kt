@@ -21,7 +21,7 @@ enum class PilotState {
     DRAWING, PAGE_A, PAGE_B, DRAW_FAILED, MISSING, LOCKED, DENIED, FAILED, STOPPING, STOPPED
 }
 
-fun interface PilotObserver { fun changed(state: PilotState) }
+fun interface PilotObserver { fun pilotChanged(state: PilotState) }
 
 /**
  * Main-actor API. A discovered peripheral and its verifier are consumed exactly once.
@@ -45,13 +45,13 @@ class StationarySession(
 
     fun observe(observer: PilotObserver?) {
         this.observer = observer
-        observer?.changed(current)
+        observer?.pilotChanged(current)
     }
 
     private fun publish(next: PilotState) {
         if (next == current) return
         current = next
-        observer?.changed(next)
+        observer?.pilotChanged(next)
     }
 
     fun start() {

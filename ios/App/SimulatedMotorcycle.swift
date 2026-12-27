@@ -33,7 +33,7 @@ final class SimulatedMotorcycle: NSObject, @preconcurrency AppleLinkPort, @preco
         return session
     }
 
-    func changed(state: PilotState) {
+    func pilotChanged(state: PilotState) {
         self.state = state
         if state == .stopped { stopCount += 1 }
         onState?(state)
