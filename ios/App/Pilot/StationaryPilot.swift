@@ -106,7 +106,13 @@ final class StationaryPilot {
 
     func stop() {
         if case .session(let owner) = phase, owner.isRunning {
+            // The Kotlin owner finishes asynchronously. Revoke its retry intent
+            // first, then retire the native gate before any capacity callback can
+            // release an unsent page. Keep SharedPort's listener until close.
+            let activeLink = link
+            link = nil
             owner.stop()
+            activeLink?.close(.closed)
             return
         }
         retire(.idle)

@@ -15,6 +15,7 @@ struct StationaryPilotTests {
         var handoffs = 0
         var closes = 0
         var attempt: Attempt?
+        var gate: SABOperationGate?
         func startScan() { scans += 1 }
         func name(for token: UUID) -> String? { names[token] }
         func select(_ token: UUID) -> Bool {
@@ -25,7 +26,10 @@ struct StationaryPilotTests {
             handoffs += 1
             return attempt
         }
-        func close(_ reason: SABLinkFailure) { closes += 1 }
+        func close(_ reason: SABLinkFailure) {
+            closes += 1
+            gate?.retire()
+        }
         func offer(_ name: String) -> UUID {
             let id = UUID()
             names[id] = name
@@ -79,6 +83,38 @@ struct StationaryPilotTests {
         pilot.scan()
         #expect(attempt.stops == 1)
         #expect(link.scans == 1)
+        attempt.observer?.changed(state: .stopped)
+        pilot.stop()
+        #expect(link.closes == 1)
+    }
+
+    @Test func stopRevokesCapacityBeforeTheOwnerFinishes() {
+        let link = Link()
+        let attempt = Attempt()
+        link.attempt = attempt
+        let pilot = StationaryPilot { link }
+        pilot.scan()
+        let token = link.offer("Example")
+        link.receive?(.scanFinished)
+        pilot.inspect(token)
+        link.receive?(.discovered(profile()))
+        pilot.startDisplayTest()
+        var gate = SABOperationGate(profile: profile(), access: .session)
+        for channel in [SABChannel.input, .control, .assignment] {
+            _ = gate.begin(.subscribe(channel), capacity: true)
+            #expect(gate.complete(.subscribe(channel)) == true)
+        }
+        let request = SABOperation.write(.control, Data([10, 4]), withResponse: false)
+        #expect(gate.begin(request, capacity: false) == .wait)
+        link.gate = gate
+        pilot.stop()
+        #expect(link.closes == 1)
+        let late = link.gate?.ready(capacity: true)
+        #expect(late == nil)
+        #expect(link.gate?.pending == nil)
+        pilot.stop()
+        #expect(link.closes == 1)
+        #expect(attempt.stops == 1)
         attempt.observer?.changed(state: .stopped)
         pilot.stop()
         #expect(link.closes == 1)

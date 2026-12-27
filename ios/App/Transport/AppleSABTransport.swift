@@ -60,6 +60,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     /// The offline demo intentionally has no Bluetooth entitlement text. Leave
     /// CoreBluetooth untouched until a client includes a purpose string.
     func startScan() {
+        #if OPENSAB_STATIONARY && !targetEnvironment(simulator)
         guard central == nil, !closed else { return }
         guard let purpose = Bundle.main.object(forInfoDictionaryKey: "NSBluetoothAlwaysUsageDescription")
             as? String, !purpose.isEmpty else { return close(.unavailable) }
@@ -67,6 +68,9 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         central = CBCentralManager(delegate: self, queue: .main,
                                    options: [CBCentralManagerOptionShowPowerAlertKey: false])
         armTimeout()
+        #else
+        close(.unavailable)
+        #endif
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
