@@ -70,3 +70,13 @@ characteristic operations. Full mode requires a complete profile and confirmed
 subscriptions before assignment. CoreBluetooth write completion is not a
 protocol receipt. Expiry closes the link instead of reusing its callbacks.
 Synthetic Swift tests exercise identity, cancellation, capacity and late events.
+
+## Already-paired verification only
+
+The native verifier uses the existing paired verification routines from #56.
+Keychain lookup is local, noninteractive and read-only. Missing, locked, denied
+and malformed results stop verification. The existing credential may be
+unavailable under a different signing identity. No provisioning, replacement,
+migration or first pairing is implemented. Only the typed outcome reaches
+the shared session. PairedVerificationTests inject synthetic status codes and
+fixtures. They do not inspect the Keychain or demonstrate lock-state behavior.
