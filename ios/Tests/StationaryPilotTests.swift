@@ -83,7 +83,7 @@ struct StationaryPilotTests {
         pilot.scan()
         #expect(attempt.stops == 1)
         #expect(link.scans == 1)
-        attempt.observer?.changed(state: .stopped)
+        attempt.observer?.pilotChanged(state: .stopped)
         pilot.stop()
         #expect(link.closes == 1)
     }
@@ -115,7 +115,7 @@ struct StationaryPilotTests {
         pilot.stop()
         #expect(link.closes == 1)
         #expect(attempt.stops == 1)
-        attempt.observer?.changed(state: .stopped)
+        attempt.observer?.pilotChanged(state: .stopped)
         pilot.stop()
         #expect(link.closes == 1)
     }
