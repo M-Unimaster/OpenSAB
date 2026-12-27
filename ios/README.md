@@ -80,3 +80,10 @@ unavailable under a different signing identity. No provisioning, replacement,
 migration or first pairing is implemented. Only the typed outcome reaches
 the shared session. PairedVerificationTests inject synthetic status codes and
 fixtures. They do not inspect the Keychain or demonstrate lock-state behavior.
+
+## Stationary display participant
+
+StationaryPages is an internal session participant with two test pages. A draw
+requires a confirmed screen hold. Loss invalidates pending draws and a new hold
+starts on page A. The Kotlin suite exercises synthetic receipts, ownership
+changes and input. Only a physical TFT can confirm the rendered result.
