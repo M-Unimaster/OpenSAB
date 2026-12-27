@@ -1,8 +1,9 @@
 package com.opensab.sab.session.vehicle
 
 import com.opensab.logging.DeviceAlias
+import com.opensab.sab.session.nowMillis
 import com.opensab.logging.Log
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
 import com.opensab.sab.protocol.vehicle.DestinationId
 import com.opensab.sab.protocol.vehicle.FirmwareVersionParser
 import com.opensab.sab.protocol.vehicle.SwitchType
@@ -24,7 +25,13 @@ interface VehicleInfoReader {
 fun defaultVehicleName(seriesCode: String): String =
     seriesCode.trim().takeIf { it.isNotEmpty() }?.let { "Honda $it" } ?: "Honda Motorcycle"
 
-class DefaultVehicleInfoReader : VehicleInfoReader {
+class DefaultVehicleInfoReader private constructor(private val requirePilot: Boolean) : VehicleInfoReader {
+    constructor() : this(false)
+
+    companion object {
+        /** The stationary iOS pilot only supports the previously measured color cluster and pad. */
+        fun stationaryPilot() = DefaultVehicleInfoReader(true)
+    }
 
     override suspend fun readVehicleIdentity(
         macAddress: String,
@@ -68,6 +75,15 @@ class DefaultVehicleInfoReader : VehicleInfoReader {
         ).getOrThrow()
         val destinationId = DestinationId.fromCode(VehicleInfoParsers.parseSingleByte(destIdBytes))
 
+        if (requirePilot) {
+            require(typeBytes.size == 1 && categoryIdBytes.size == 1 && destIdBytes.size == 1) {
+                "Malformed vehicle identity"
+            }
+            require(switchTypeBytes.contentEquals(byteArrayOf(0)) && displayCapBytes.contentEquals(byteArrayOf(7))) {
+                "Unsupported controls or display for the stationary pilot"
+            }
+        }
+
         val vehicleInfo = VehicleInformation(
             vehicleType = vehicleType,
             displayCapability = displayCapBytes,
@@ -77,7 +93,7 @@ class DefaultVehicleInfoReader : VehicleInfoReader {
             destinationId = destinationId
         )
 
-        // Optional: a failed firmware version read does not fail the identity.
+        // Firmware is optional for Android. The pilot requires the measured version.
         val fwBytes = transport.readCharacteristic(
             SabGattUuids.SERVICE_DFU,
             SabGattUuids.CHAR_DFU_FIRMWARE_VERSION
@@ -87,17 +103,22 @@ class DefaultVehicleInfoReader : VehicleInfoReader {
         val displayName = stored?.name ?: defaultVehicleName(seriesCode)
         val bodyStyle = stored?.bodyStyle ?: BodyStyle.GENERIC
         val clusterDisplay = stored?.clusterDisplay ?: ClusterDisplay.COLOR
-        Log.i("Identity: series %s, profile %s/%s", seriesCode, bodyStyle, clusterDisplay)
-
-        KnownVehicle(
+        val vehicle = KnownVehicle(
             macAddress = macAddress,
             displayName = displayName,
             vehicleInfo = vehicleInfo,
             deviceInfo = null,
             firmwareVersion = firmwareVersion,
-            lastConnectedTimestamp = System.currentTimeMillis(),
+            lastConnectedTimestamp = nowMillis(),
             bodyStyle = bodyStyle,
             clusterDisplay = clusterDisplay
         )
+        if (requirePilot) {
+            require(MeasuredCluster.of(vehicle) == MeasuredCluster.SERIES_0536_FW_10_01) {
+                "Unsupported cluster for the stationary pilot"
+            }
+        }
+        Log.i("Identity: series %s, profile %s/%s", seriesCode, bodyStyle, clusterDisplay)
+        vehicle
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.opensab.logging.Log
 import com.opensab.sab.protocol.vehicle.SwitchType
+import kotlin.concurrent.Volatile
 
 /**
  * Derived from the rider-declared [ClusterDisplay] together with the raw Display Capability byte
@@ -97,7 +98,7 @@ class VehicleCapabilitiesHolder {
             "Cluster capabilities for %s: display=%s declared=%s color=%s modals=%s measured=%s",
             DeviceAlias.of(vehicle.macAddress),
             vehicle.clusterDisplay,
-            adopted.declaredCapabilities.joinToString(",") { "0x%02X".format(it) },
+            adopted.declaredCapabilities.joinToString(",") { "0x" + it.toString(16).uppercase().padStart(2, '0') },
             adopted.supportsColor,
             adopted.supportsModals,
             adopted.measured

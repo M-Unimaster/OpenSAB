@@ -6,7 +6,7 @@ import com.opensab.sab.protocol.assignment.AssignmentRecord
 import com.opensab.sab.protocol.assignment.AssignmentReport
 import com.opensab.sab.protocol.assignment.AssignmentResult
 import com.opensab.sab.protocol.assignment.AssignmentResultParser
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
 import com.opensab.sab.session.ble.GattTransport
 import com.opensab.sab.session.coroutines.isCancellationOfTheCaller
 import com.opensab.sab.session.coroutines.runCatchingCancellable
@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -45,12 +46,25 @@ interface AssignmentManager {
  *   BTU batch under ~8 s and the GATT keepalive comes up before the BTU's ~39 s link-supervision
  *   drop when the ignition is off. It is only the timeout constant, not a consecutive-timeout bail.
  * @param subscriptionTimeout one-shot wait for the AssignmentControl CCCD to arm before the
- *   batch starts; a failure here downgrades to a blind run, it does not abort the connection.
+ *   batch starts. The Android default tolerates a blind run. The pilot uses [strict].
  */
-class DefaultAssignmentManager(
-    private val resultTimeout: Duration = 300.milliseconds,
-    private val subscriptionTimeout: Duration = 2.seconds
+class DefaultAssignmentManager private constructor(
+    private val resultTimeout: Duration,
+    private val subscriptionTimeout: Duration,
+    private val requireConfirmation: Boolean
 ) : AssignmentManager {
+    // Keep the original public JVM no-arg constructor for Java and reflective callers.
+    constructor() : this(300.milliseconds, 2.seconds, false)
+
+    constructor(
+        resultTimeout: Duration = 300.milliseconds,
+        subscriptionTimeout: Duration = 2.seconds
+    ) : this(resultTimeout, subscriptionTimeout, false)
+
+    companion object {
+        /** Opt in to confirmed assignment only. Never send END after an unconfirmed record. */
+        fun strict() = DefaultAssignmentManager(300.milliseconds, 2.seconds, true)
+    }
 
     override suspend fun executeAssignment(
         transport: GattTransport,
@@ -58,6 +72,13 @@ class DefaultAssignmentManager(
         colorRegistrationNeeded: Boolean
     ): Result<AssignmentReport> = runCatchingCancellable {
         val sequence = AssignmentBuilder.buildStandardAssignmentSequence(colorRegistrationNeeded)
+        // Avoid a partial batch if the host already knows a record will not fit.
+        transport.writeLimits?.let { limits ->
+            require(sequence.all { limits.permits(it.encode().size, response = false) } &&
+                limits.permits(AssignmentRecord.EndAssignment.encode().size, response = false)) {
+                "Assignment exceeds the host write limit"
+            }
+        }
         Log.i("Starting dynamic assignment sequence (${sequence.size} records)")
 
         // A fresh flow per call: request ids restart at 1 on every session, so a result kept from
@@ -68,13 +89,14 @@ class DefaultAssignmentManager(
             replay = maxOf(64, sequence.size),
             extraBufferCapacity = 64
         )
-        // Observe, do not abort: if the notification channel never arms, log it and run the batch
-        // blind — every record with a requestId reads as timed out, but the writes and the
-        // END_ASSIGNMENT sentinel still go out and executeAssignment still returns success.
+        // Android buffers even out-of-order results. Only the pilot limits the replay cache
+        // to IDs observed while their own write is in flight, including inline notifications.
+        val expected = if (requireConfirmation) MutableStateFlow<Int?>(null) else null
         val subscriptionJob = try {
-            subscribeToResults(transport, scope, results)
+            subscribeToResults(transport, scope, results, expected)
         } catch (e: Throwable) {
             if (e.isCancellationOfTheCaller()) throw e
+            if (requireConfirmation) throw IllegalStateException("Assignment notifications unavailable", e)
             Log.w(e, "AssignmentControl subscription did not arm; running the assignment blind (results will all read as timed out)")
             null
         }
@@ -88,8 +110,13 @@ class DefaultAssignmentManager(
             for ((index, record) in sequence.withIndex()) {
                 val payload = record.encode()
                 val requestId = record.requestId?.toInt()
-                Log.d("Writing assignment record #$index (${record.javaClass.simpleName}) [${payload.size} bytes]")
+                Log.d("Writing assignment record #$index (${record::class.simpleName}) [${payload.size} bytes]")
 
+                if (requireConfirmation) {
+                    check(subscriptionJob?.isActive == true) { "Assignment notifications stopped" }
+                    check(requestId != null) { "Missing assignment request ID" }
+                    expected?.value = requestId
+                }
                 val _ = transport.writeCharacteristic(
                     serviceUuid = SabGattUuids.SERVICE_ASSIGNMENT,
                     characteristicUuid = SabGattUuids.CHAR_ASSIGNMENT_CONTROL,
@@ -104,10 +131,16 @@ class DefaultAssignmentManager(
                     null
                 } else {
                     withTimeoutOrNull(resultTimeout) {
-                        results.first { it.requestId == requestId }
+                        results.first {
+                            it.requestId == requestId && (!requireConfirmation || it.recordType == payload[0].toInt())
+                        }
                     }
                 }
 
+                expected?.value = null
+                if (requireConfirmation) {
+                    check(result?.status?.isAccepted == true) { "Unconfirmed assignment record #$index" }
+                }
                 when {
                     result == null -> {
                         timedOut += requestId
@@ -129,6 +162,9 @@ class DefaultAssignmentManager(
                 }
             }
 
+            if (requireConfirmation) {
+                check(subscriptionJob?.isActive == true && accepted == sequence.size) { "Incomplete assignment" }
+            }
             // END_ASSIGNMENT is a control write of its own, sent after the batch and never
             // correlated: the BTU answers it with an event, not with an AssignmentResult.
             val _ = transport.writeCharacteristic(
@@ -166,7 +202,8 @@ class DefaultAssignmentManager(
     private suspend fun subscribeToResults(
         transport: GattTransport,
         scope: CoroutineScope,
-        results: MutableSharedFlow<AssignmentResult>
+        results: MutableSharedFlow<AssignmentResult>,
+        expected: MutableStateFlow<Int?>?
     ): Job {
         val armed = CompletableDeferred<Unit>()
         val job = scope.launch {
@@ -179,8 +216,9 @@ class DefaultAssignmentManager(
                     val parsed = runCatchingCancellable { AssignmentResultParser.parse(raw) }
                     // The BTU answers END_ASSIGNMENT (0x03) with an event, not an AssignmentResult, so
                     // one "Unparseable AssignmentControl notification" warning per batch is expected.
-                    parsed.getOrNull()?.let { results.emit(it) }
-                        ?: Log.w("Unparseable AssignmentControl notification: %s", raw.joinToString(" ") { "%02X".format(it) })
+                    parsed.getOrNull()?.let {
+                        if (expected == null || it.requestId == expected.value) results.emit(it)
+                    } ?: Log.w("Unparseable AssignmentControl notification: %s", raw.joinToString(" ") { it.toHexString().uppercase() })
                 }
             } catch (e: Throwable) {
                 if (e.isCancellationOfTheCaller()) {
