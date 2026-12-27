@@ -122,6 +122,15 @@ class AssignmentPolicyTest {
     }
 
     @Test
+    fun extendedFirmwareIsRejectedOnlyByTheStationaryPilot() = runTest {
+        val link = Link()
+        link.identity[GattIds.CHAR_DFU_FIRMWARE_VERSION] = byteArrayOf(10, 1, 99)
+        assertTrue(DefaultVehicleInfoReader.stationaryPilot().readVehicleIdentity("fixture", link).isFailure)
+        val android = DefaultVehicleInfoReader().readVehicleIdentity("fixture", link).getOrThrow()
+        assertEquals("10.01", android.firmwareVersion?.versionString)
+    }
+
+    @Test
     fun stationaryPilotRequiresTheMeasuredColorClusterAndKnownControls() = runTest {
         val pilot = DefaultVehicleInfoReader.stationaryPilot()
         val link = Link()

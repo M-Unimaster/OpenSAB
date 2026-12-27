@@ -98,6 +98,7 @@ class DefaultVehicleInfoReader private constructor(private val requirePilot: Boo
             SabGattUuids.SERVICE_DFU,
             SabGattUuids.CHAR_DFU_FIRMWARE_VERSION
         ).getOrNull()
+        if (requirePilot) require(fwBytes?.size == 2) { "Malformed pilot firmware version" }
         val firmwareVersion = FirmwareVersionParser.parse(fwBytes)
 
         val displayName = stored?.name ?: defaultVehicleName(seriesCode)
