@@ -76,7 +76,9 @@ internal class AppleGattTransport private constructor(
                 }
                 return link
             } catch (error: Throwable) {
-                link.disconnect()
+                // Cancellation can prevent dispatcher entry altogether. Only a
+                // completed attach may retire this port on the return dispatch.
+                if (!link.attaching) link.disconnect()
                 throw error
             }
         }

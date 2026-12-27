@@ -13,8 +13,10 @@ Apple targets, an Apple silicon Mac with Xcode and an installed simulator runtim
     ./gradlew :ios:iosSimulatorArm64Test :ios:linkDebugFrameworkIosSimulatorArm64 :ios:linkReleaseFrameworkIosArm64
 
 The generated headers under ios/build/bin/*/*Framework/OpenSABKit.framework/Headers
-should contain only the preview API and Kotlin interop support. Session and protocol
-are implementation dependencies. Neither a simulator run nor device compilation
+expose the preview, ChannelCatalog for service and characteristic UUIDs, and
+AppleLinkPort / AppleLinkListener for native operations and callbacks. The latter
+are transport interfaces, never UI state. Session and protocol remain implementation
+dependencies. Neither a simulator run nor device compilation
 validates radio or hardware behavior.
 
 ## SwiftUI client

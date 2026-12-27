@@ -4,6 +4,7 @@ import com.opensab.sab.session.ble.BleConnectionState
 import com.opensab.sab.session.ble.BleDisconnectedException
 import com.opensab.sab.session.ble.GattCharacteristicNotFoundException
 import com.opensab.sab.session.ble.GattIds as Ids
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -33,11 +34,13 @@ class AppleGattTransportTest {
         val requests = mutableListOf<String>()
         var token = 0L
         var closes = 0
+        var onAttach: () -> Unit = {}
         var lastPayload: ByteArray? = null
 
         override fun attach(listener: AppleLinkListener) {
             if (::listener.isInitialized && this.listener !== listener) listener.disconnected()
             else this.listener = listener
+            onAttach()
         }
         override fun read(token: Long, channel: String) = record(token, "read $channel")
         override fun subscribe(token: Long, channel: String) = record(token, "subscribe $channel")
@@ -67,6 +70,32 @@ class AppleGattTransportTest {
 
     private fun AppleGattTransport.inputs(armed: suspend () -> Unit = {}) =
         observeNotifications(Ids.SERVICE_DATA_COMM, Ids.CHAR_FUNCTION_NOTIFICATION, armed)
+
+    @Test
+    fun cancellationBeforeAttachCannotCloseAnotherOwner() = runTest {
+        val port = Port()
+        val first = attach(port)
+        val contender = launch(start = CoroutineStart.UNDISPATCHED) { attach(port) }
+        contender.cancelAndJoin()
+        assertSame(first, port.listener)
+        assertEquals(0, port.closes)
+        val request = async { first.readSeries() }
+        runCurrent()
+        port.complete(byteArrayOf(1))
+        assertContentEquals(byteArrayOf(1), request.await().getOrThrow())
+        first.disconnect()
+        assertEquals(1, port.closes)
+    }
+
+    @Test
+    fun cancellationAfterAttachRetiresTheNewOwner() = runTest {
+        val port = Port()
+        val opening = launch { attach(port) }
+        port.onAttach = { opening.cancel() }
+        opening.join()
+        assertTrue(opening.isCancelled)
+        assertEquals(1, port.closes)
+    }
 
     @Test
     fun rejectedAttachCannotRetireAnExistingOwner() = runTest {
