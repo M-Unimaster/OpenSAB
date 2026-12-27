@@ -34,3 +34,11 @@ the OpenSAB scheme and an iOS 27 iPhone simulator, then Run. Repeat verification
 after changing Kotlin or project.yml. The target uses simulator Debug and device
 Release framework paths by configuration. No developer team or physical device
 is required for this workflow.
+
+English is the source language. Keep the German translation beside it in
+App/Localizable.xcstrings. State changes use typed Kotlin events, independent of
+labels. The UI tests repeat start, grant, return, re-entry and stop in both
+languages, requesting larger text in German. Run catalog and manifest checks
+from the repository root with:
+
+    python3 -B -m unittest discover -s ios/ci -v

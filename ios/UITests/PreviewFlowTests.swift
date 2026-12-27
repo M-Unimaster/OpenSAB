@@ -9,12 +9,22 @@ final class PreviewFlowTests: XCTestCase {
                   stop: "Stop simulation")
     }
 
+    func testGerman() {
+        checkDemo(language: "de", locale: "de_DE", mode: "Offline-Simulation",
+                  stopped: "Simulation beendet", inactive: "Honda-Menü", active: "OpenSAB-Anzeige",
+                  start: "Simulation starten", grant: "OpenSAB anzeigen", release: "Zurück zu Honda",
+                  stop: "Simulation beenden")
+    }
+
     private func checkDemo(language: String, locale: String, mode: String,
                            stopped: String, inactive: String, active: String,
                            start: String, grant: String, release: String, stop: String) {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        if language == "de" {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        }
         app.launch()
         let badge = app.staticTexts["demo.mode"]
         XCTAssertTrue(badge.waitForExistence(timeout: 10))
