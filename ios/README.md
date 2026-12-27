@@ -42,3 +42,14 @@ languages, requesting larger text in German. Run catalog and manifest checks
 from the repository root with:
 
     python3 -B -m unittest discover -s ios/ci -v
+
+## Apple discovery boundary
+
+AppleSABTransport is dormant. There is no Bluetooth usage declaration or scan
+entry in this build. A future client must deliberately start a scan and select
+one scan-local token. The channel allowlist comes from the protocol catalog.
+Discovery reports properties and platform write budgets only. It cannot
+establish verification or grant a display. A missing firmware service is
+reportable during inspection and prevents a profile-specific full test.
+Each new attempt needs a new adapter, central and selection, including after
+timeout. InspectionTests and SABDiscoveryTests use synthetic data.
