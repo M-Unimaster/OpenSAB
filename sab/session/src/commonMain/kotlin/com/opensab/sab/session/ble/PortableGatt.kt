@@ -8,7 +8,7 @@ expect class GattId
 internal expect fun Uuid.platformId(): GattId
 
 /** Android checks its bond. Apple resolves a previously selected peripheral. */
-internal expect interface LinkPreparation
+expect interface LinkPreparation
 internal expect suspend fun LinkPreparation.prepare(peer: SessionPeerId): Result<Unit>
 
 /** Payload bytes, excluding ATT overhead. Zero disables only that write type. */

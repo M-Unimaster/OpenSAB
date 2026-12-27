@@ -2,7 +2,8 @@ package com.opensab.sab.session
 
 import com.opensab.logging.DeviceAlias
 import com.opensab.logging.Log
-import com.opensab.sab.session.ble.DeviceBonder
+import com.opensab.sab.session.ble.LinkPreparation
+import com.opensab.sab.session.ble.prepare
 import com.opensab.sab.session.coroutines.isCancellationOfTheCaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.cancel
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 
@@ -55,7 +57,7 @@ import kotlin.time.Duration
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SabSessionController(
-    private val bonder: DeviceBonder,
+    private val bonder: LinkPreparation,
     private val links: LinkOpener,
     private val pipeline: SessionPipeline,
     private val participants: List<SessionParticipant>,
@@ -135,16 +137,22 @@ class SabSessionController(
     /** Retries spent since the last accepted START. Written only by [processCommands]. */
     private var retriesUsed = 0
 
-    private val nextSessionId = AtomicLong(1)
+    // Only the serialized command loop opens a session.
+    private var nextSessionId = 1L
 
     /** A START joining a session and that session publishing a state run on different coroutines. */
-    private val stampLock = Any()
+    private val stampLock = SessionLock()
 
     @Volatile
     private var lastStartId: Int = 0
 
-    init {
-        scope.launch { processCommands() }
+    private val commandLoop = scope.launch { processCommands() }
+
+    /** End an isolated owner permanently. Normal disconnects reuse the same owner. */
+    suspend fun shutdown() {
+        commands.close()
+        commandLoop.join()
+        scope.cancel()
     }
 
     /** Never suspends and never blocks: the caller (UI thread, receiver, service) fires and forgets. */
@@ -161,6 +169,12 @@ class SabSessionController(
                 is Work.VehicleLeft -> handleVehicleLeft(work.retry)
             }
             checkIdle()
+        }
+        // No callback can enqueue more work after close. Drain resources on this same loop.
+        if (cancelPendingRetry()) _state.value = SabSessionState.Disconnected
+        liveSession?.let { session ->
+            liveSession = null
+            closeAndPublishDisconnected(session, CloseReason.DISCONNECT)
         }
     }
 
@@ -200,20 +214,20 @@ class SabSessionController(
     }
 
     /** Only until it is connected: from then on its name is what a disconnect is confirmed for. */
-    private fun join(session: SabSession, attempt: SessionAttemptId?): Unit = synchronized(stampLock) {
+    private fun join(session: SabSession, attempt: SessionAttemptId?): Unit = stampLock.guarded {
         val shown = _state.value
         if (attempt == null || shown is SabSessionState.Connected) return
         session.attempt = attempt
         if (shown is SabSessionState.Connecting) _state.value = shown.copy(attempt = attempt)
     }
 
-    private fun publish(session: SabSession, state: (SessionAttemptId?) -> SabSessionState) = synchronized(stampLock) {
+    private fun publish(session: SabSession, state: (SessionAttemptId?) -> SabSessionState) = stampLock.guarded {
         _state.value = state(session.attempt)
     }
 
     private fun openSession(macAddress: String, origin: SessionOrigin, attempt: SessionAttemptId?) {
         val session = SabSession(
-            id = nextSessionId.getAndIncrement(),
+            id = nextSessionId++,
             macAddress = macAddress,
             origin = origin,
             parent = parent,
@@ -338,12 +352,12 @@ class SabSessionController(
     }
 
     private suspend fun runAttempt(session: SabSession) {
-        var bonded = false
+        var prepared = false
         // Not runCatchingCancellable: a withTimeout inside the pipeline throws a
         // CancellationException into this still-active coroutine, and that one is a failed attempt.
         try {
-            bonder.ensureBonded(session.macAddress).getOrThrow()
-            bonded = true
+            bonder.prepare(SessionPeerId(session.macAddress)).getOrThrow()
+            prepared = true
             val transport = links.open(session.macAddress).getOrElse { cause ->
                 throw TransportUnreachableException(session.macAddress, cause)
             }
@@ -374,7 +388,7 @@ class SabSessionController(
         } catch (error: Throwable) {
             if (error.isCancellationOfTheCaller()) throw error
             Log.e(error, "Connection pipeline failed, tearing down partial session")
-            commands.trySend(Work.Close(session, CloseReason.PIPELINE_FAILED, failure = error, retriable = bonded))
+            commands.trySend(Work.Close(session, CloseReason.PIPELINE_FAILED, failure = error, retriable = prepared))
         }
     }
 

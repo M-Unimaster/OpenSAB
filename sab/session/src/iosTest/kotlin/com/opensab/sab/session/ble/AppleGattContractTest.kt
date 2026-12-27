@@ -89,8 +89,8 @@ class AppleGattContractTest {
     fun selectionIsCancellableWithoutManufacturingAnAndroidBond() = runTest {
         val selected = SessionPeerId("synthetic-selection")
         val preparation = object : LinkPreparation {
-            override suspend fun prepareSelection(peer: SessionPeerId): Result<Unit> {
-                assertEquals(selected, peer)
+            override suspend fun prepareSelection(peer: String): Result<Unit> {
+                assertEquals(selected.rawPeerId, peer)
                 throw CancellationException()
             }
         }

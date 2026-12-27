@@ -8,10 +8,10 @@ import kotlin.uuid.Uuid
 actual typealias GattId = Uuid
 internal actual fun Uuid.platformId() = this
 
-internal actual interface LinkPreparation {
-    suspend fun prepareSelection(peer: SessionPeerId): Result<Unit>
+actual interface LinkPreparation {
+    suspend fun prepareSelection(peer: String): Result<Unit>
 }
-internal actual suspend fun LinkPreparation.prepare(peer: SessionPeerId) = prepareSelection(peer)
+internal actual suspend fun LinkPreparation.prepare(peer: SessionPeerId) = prepareSelection(peer.rawPeerId)
 
 /** No native I/O here. An adapter supplies the selected link's current CoreBluetooth limits. */
 internal abstract class AppleGattContract : GattTransport {

@@ -2,7 +2,7 @@ package com.opensab.sab.session
 
 import com.opensab.logging.DeviceAlias
 import com.opensab.logging.Log
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
 import com.opensab.sab.protocol.input.HandlebarEvent
 import com.opensab.sab.protocol.projection.RequestIdGenerator
 import com.opensab.sab.session.assignment.AssignmentManager
@@ -75,9 +75,11 @@ class DefaultSessionPipeline(
         session.onClose("indicators") { activeIndicatorsPublisher?.forget() }
         session.onClose("transport") { transport.disconnect() }
 
-        report(ConnectionStep.NEGOTIATING_MTU)
-        if (transport.negotiatedMtu < SabGattUuids.TARGET_MTU) {
-            transport.requestMtu(SabGattUuids.TARGET_MTU)
+        if (transport.supportsMtuRequest) {
+            report(ConnectionStep.NEGOTIATING_MTU)
+            if (transport.negotiatedMtu < SabGattUuids.TARGET_MTU) {
+                transport.requestMtu(SabGattUuids.TARGET_MTU)
+            }
         }
 
         // CTS GATT server, for the cluster's clock synchronization

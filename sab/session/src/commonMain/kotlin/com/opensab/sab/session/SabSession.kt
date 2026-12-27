@@ -19,6 +19,9 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration
+import kotlin.time.TimeSource
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.Runnable
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -69,6 +72,7 @@ class SabSession(
     var isClosed: Boolean = false
         private set
 
+    private val actionLock = SessionLock()
     private val closeActions = mutableListOf<Pair<String, suspend () -> Unit>>()
 
     init {
@@ -79,11 +83,11 @@ class SabSession(
     }
 
     private suspend fun watchForStalls(threshold: Duration) {
-        var lastTick = System.nanoTime()
+        var lastTick = TimeSource.Monotonic.markNow()
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             delay(1.seconds)
-            val now = System.nanoTime()
-            val lateMs = (now - lastTick) / 1_000_000 - 1_000
+            val now = TimeSource.Monotonic.markNow()
+            val lateMs = (now - lastTick).inWholeMilliseconds - 1_000
             if (lateMs > threshold.inWholeMilliseconds) {
                 Log.w("SabSession #%d thread stalled for %d ms", id, lateMs)
             }
@@ -93,7 +97,7 @@ class SabSession(
 
     /** Registers an action to run, in reverse registration order, when the session closes. */
     fun onClose(name: String, action: suspend () -> Unit) {
-        synchronized(closeActions) { closeActions.add(name to action) }
+        actionLock.guarded { closeActions.add(name to action) }
     }
 
     /**
@@ -101,7 +105,7 @@ class SabSession(
      * cleanup asked for every time something is requested again, which must still run only once.
      */
     fun onCloseOnce(name: String, action: suspend () -> Unit) {
-        synchronized(closeActions) {
+        actionLock.guarded {
             if (closeActions.none { it.first == name }) closeActions.add(name to action)
         }
     }
@@ -119,9 +123,9 @@ class SabSession(
         if (isClosed) return
         isClosed = true
 
-        val actions = synchronized(closeActions) { closeActions.toList() }.asReversed()
+        val actions = actionLock.guarded { closeActions.toList() }.asReversed()
         Log.i("SabSession #%d closing (%s), %d close actions", id, reason, actions.size)
-        val start = System.currentTimeMillis()
+        val start = TimeSource.Monotonic.markNow()
 
         try {
             withContext(confinedDispatcher + NonCancellable) {
@@ -149,7 +153,7 @@ class SabSession(
                     ?: Log.w("SabSession #%d scope did not finish; join timed out after %s", id, closeJoinTimeout)
             }
         } finally {
-            Log.i("SabSession #%d closed in %d ms", id, System.currentTimeMillis() - start)
+            Log.i("SabSession #%d closed in %d ms", id, start.elapsedNow().inWholeMilliseconds)
         }
     }
 

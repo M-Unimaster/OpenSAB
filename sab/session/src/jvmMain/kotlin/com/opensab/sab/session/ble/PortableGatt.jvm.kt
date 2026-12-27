@@ -7,5 +7,5 @@ import kotlin.uuid.toJavaUuid
 actual typealias GattId = java.util.UUID
 internal actual fun Uuid.platformId() = toJavaUuid()
 
-internal actual typealias LinkPreparation = DeviceBonder
+actual typealias LinkPreparation = DeviceBonder
 internal actual suspend fun LinkPreparation.prepare(peer: SessionPeerId) = ensureBonded(peer.rawPeerId)
