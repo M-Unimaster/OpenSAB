@@ -33,6 +33,16 @@ struct SharedPortTests {
         func disconnected() { losses += 1 }
     }
 
+    @Test func noSessionFromAnUnselectedOrInspectionConnection() throws {
+        let catalog = try #require(SABGATTCatalog.shared())
+        for access in [SABAccess.inspectOnly, .session] {
+            let native = AppleSABTransport(catalog: catalog, access: access)
+            #expect(native.takePairedSession() == nil)
+            native.close()
+            #expect(native.takePairedSession() == nil)
+        }
+    }
+
     @Test func bytesTokensAndRetirementCrossTheActualSwiftAdapter() {
         let link = Link()
         let port = SharedPort(native: link)

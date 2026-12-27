@@ -188,4 +188,25 @@ struct PairedVerificationTests {
             #expect(probe.reads == 0)
         }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    @Test func onlyAVerifiedNativeOutcomeAllowsSharedAssignment() async throws {
+        for paired in [false, true] {
+            let probe = Probe()
+            if !paired { probe.failure = .locked }
+            let peer = SimulatedMotorcycle()
+            let session = StationarySession(port: peer, verifier: probe.verifier, withResponse: 512, withoutResponse: 244)
+            session.observe(observer: peer)
+            session.start()
+            defer { session.stop() }
+            try await probe.wait { peer.state == (paired ? .waiting : .locked) }
+            #expect(peer.assignments == (paired ? 27 : 0))
+            #expect(peer.frames.isEmpty)
+            #expect(probe.writes == (paired ? 1 : 0))
+            #expect(peer.attempts == 0)
+            session.stop()
+            try await probe.wait { peer.closes == 1 }
+        }
+    }
+    #endif
 }

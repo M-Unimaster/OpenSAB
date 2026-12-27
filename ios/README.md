@@ -87,3 +87,13 @@ StationaryPages is an internal session participant with two test pages. A draw
 requires a confirmed screen hold. Loss invalidates pending draws and a new hold
 starts on page A. The Kotlin suite exercises synthetic receipts, ownership
 changes and input. Only a physical TFT can confirm the rendered result.
+
+## Shared owner
+
+A full test may consume one selected, complete link once. Native verification
+runs on that same link. A typed failure terminates setup before assignment.
+StationarySession wires the shared pipeline and controller with no automatic
+retry, assumed display grant or background restoration. Stop cancels the
+attempt, retires the transport and drops the observer. The simulator-only
+SimulatedMotorcycle drives the same owner without any real credential or
+Bluetooth call. Its outcomes are test inputs, never a production fallback.

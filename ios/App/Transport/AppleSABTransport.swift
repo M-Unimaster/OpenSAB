@@ -1,5 +1,6 @@
 import CoreBluetooth
 import Foundation
+import OpenSABKit
 
 /// A single, explicitly selected connection. Each subsequent attempt needs a new
 /// instance, central and delegate. No manager exists during initialization.
@@ -33,6 +34,22 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     private var completion: Completion?
     private var deadline: Task<Void, Never>?
     private var closed = false
+    private var handedOff = false
+
+    /// Consume this connection exactly once, after a deliberate full-session selection.
+    /// The credential lookup must use the peripheral, never the temporary UI token.
+    func takePairedSession() -> StationarySession? {
+        guard access == .session, !handedOff, !closed, let peer, peer.state == .connected,
+              let gate, gate.pending == nil, gate.profile.missing.isEmpty,
+              let withResponse = Int32(exactly: gate.profile.withResponse), withResponse > 0,
+              let withoutResponse = Int32(exactly: gate.profile.withoutResponse), withoutResponse > 0
+        else { return nil }
+        handedOff = true
+        return StationarySession(
+            port: SharedPort(native: self),
+            verifier: PairedVerifier(native: self, peripheral: peer.identifier),
+            withResponse: withResponse, withoutResponse: withoutResponse)
+    }
 
     init(catalog: SABGATTCatalog, access: SABAccess = .inspectOnly) {
         self.catalog = catalog
