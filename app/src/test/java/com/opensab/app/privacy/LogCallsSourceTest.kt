@@ -66,7 +66,7 @@ class LogCallsSourceTest {
 
     private companion object {
         val MODULES = listOf(
-            "app/src/main", "cluster/src/main", "domain/src/main", "logging/src/main",
+            "app/src/main", "cluster/src/main", "domain/src/main", "logging/src/commonMain", "logging/src/jvmMain", "logging/src/iosMain",
             "logging/journal/src/main", "sab/session/src/main",
             "sab/protocol/src/commonMain", "sab/protocol/src/jvmMain", "sab/protocol/src/iosMain"
         )
