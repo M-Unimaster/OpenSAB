@@ -5,7 +5,11 @@ import SwiftUI
 struct OpenSABApp: App {
     var body: some Scene {
         WindowGroup {
+            #if OPENSAB_STATIONARY && !targetEnvironment(simulator)
+            StationaryView()
+            #else
             PreviewView()
+            #endif
         }
     }
 }

@@ -47,8 +47,8 @@ from the repository root with:
 
 ## Apple discovery boundary
 
-AppleSABTransport is dormant. There is no Bluetooth usage declaration or scan
-entry in this build. A future client must deliberately start a scan and select
+AppleSABTransport is dormant in the default project. There is no Bluetooth
+usage declaration or scan entry there. The separate pilot requires an explicit scan and
 one scan-local token. The channel allowlist comes from the protocol catalog.
 Discovery reports properties and platform write budgets only. It cannot
 establish verification or grant a display. A missing firmware service is
@@ -120,3 +120,33 @@ StationaryPilot separates explicit scan, inspection and full-test intent.
 Its tests inject a synthetic link. Opaque choices are scoped to one scan and
 the application rejects duplicate names. A name is a local selection aid,
 never proof of verification. No path imports credentials from another build.
+
+## Optional foreground-only stationary project
+
+The default project remains offline. To compile the separate opt-in project
+without installation, run the following from the root:
+
+    ios/verify-stationary.sh
+
+Only the separate stationary project on a physical iPhone has the native
+entry point. Its bundle ID is com.opensab.ios.stationary. A fresh installation
+has no paired credential and cannot complete verification. It cannot inherit
+another app's credentials. There is no import, enrollment, update or reset path.
+A compatible, already provisioned identity would be needed to test the full
+display flow on hardware. Never substitute a simulated verification outcome.
+
+The user must first start a scan and choose a named motorcycle. A scan-local
+name is shown for selection only. Inspection reads service metadata. It must
+not issue characteristic operations. The user must separately confirm a
+full test on the same connection. No first-pairing write is allowed. Only
+successful native verification and the shared reference profile check permit
+assignment. The reference profile is CB650R series 0536, firmware 10.01,
+display 07 and switch type 0. Only a confirmed grant permits a display write.
+An acknowledgement alone cannot prove what was shown.
+
+Backgrounding ends the stationary test. This target does not request background
+modes, automatically reconnect or claim locked-screen support. On a stationary
+motorcycle, separately verify permission denial, explicit selection, no writes
+during inspection, missing credential failure, stop and radio loss. Only with
+legitimate existing credentials check the A/B sequence and return to Honda.
+The simulator uses synthetic links and cannot verify any of those physical paths.

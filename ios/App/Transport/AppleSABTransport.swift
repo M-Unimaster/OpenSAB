@@ -23,6 +23,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     private var central: CBCentralManager?
     private var selection = SABSelection()
     private var candidates: [UUID: CBPeripheral] = [:]
+    private var labels: [UUID: String] = [:]
     private var scanning = false
     private var waitingForPower = false
     private var peer: CBPeripheral?
@@ -41,7 +42,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     func takePairedSession() -> StationarySession? {
         guard access == .session, !handedOff, !closed, let peer, peer.state == .connected,
               let gate, gate.pending == nil, gate.profile.missing.isEmpty,
-              let withResponse = Int32(exactly: gate.profile.withResponse), withResponse > 0,
+              let withResponse = Int32(exactly: gate.profile.withResponse), withResponse >= 18,
               let withoutResponse = Int32(exactly: gate.profile.withoutResponse), withoutResponse > 0
         else { return nil }
         handedOff = true
@@ -98,8 +99,11 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         guard central === self.central, scanning, candidates[peripheral.identifier] == nil,
               let token = selection.offer(peripheral.identifier) else { return }
         candidates[peripheral.identifier] = peripheral
+        labels[token] = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
         receive?(.candidate(token))
     }
+
+    func name(for token: UUID) -> String? { labels[token] }
 
     @discardableResult
     func select(_ token: UUID) -> Bool {
@@ -109,6 +113,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         scanning = false
         central.stopScan()
         candidates.removeAll()
+        labels.removeAll()
         peer = candidate
         armTimeout()
         central.connect(candidate)
@@ -153,7 +158,6 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
                 properties: fields.mapValues { $0.properties.sabProperties },
                 withResponse: peripheral.maximumWriteValueLength(for: .withResponse),
                 withoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse))
-            if access == .session, !profile.missing.isEmpty { return close(.incomplete) }
             gate = SABOperationGate(profile: profile, access: access)
             receive?(.discovered(profile))
             return
@@ -187,6 +191,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     }
 
     func perform(_ op: SABOperation, completion: @escaping Completion) {
+        guard handedOff else { return completion(.failure(.inspection)) }
         guard let peer, peer.state == .connected, gate != nil else {
             return completion(.failure(closed ? .closed : .unavailable))
         }
@@ -300,6 +305,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         peer = nil
         central = nil
         candidates.removeAll()
+        labels.removeAll()
         services.removeAll()
         fields.removeAll()
         discovering = nil

@@ -1,0 +1,12 @@
+# Explicit local opt-in. The default generated project and simulator have no radio entry.
+include: [project.yml]
+name: OpenSABStationary
+targets:
+  OpenSAB:
+    sources: [StationaryResources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.opensab.ios.stationary
+        INFOPLIST_KEY_CFBundleDisplayName: OpenSAB Stationary
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Scan for your stationary motorcycle and inspect its services before a separate display test.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) OPENSAB_STATIONARY"
