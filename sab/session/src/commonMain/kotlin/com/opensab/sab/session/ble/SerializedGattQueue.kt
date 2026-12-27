@@ -1,7 +1,7 @@
 package com.opensab.sab.session.ble
 
 import com.opensab.logging.Log
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

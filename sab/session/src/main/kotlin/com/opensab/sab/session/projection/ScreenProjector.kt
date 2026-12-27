@@ -16,13 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class ProjectionTimeoutException(message: String) : Exception(message)
-
-class ProjectionRejectedException(
-    val status: Int,
-    val errorPosition: Int? = null
-) : Exception("Projection frame rejected by BTU: status=$status, errorPosition=$errorPosition")
-
 interface ScreenProjector {
 
     val renderState: StateFlow<RenderState>

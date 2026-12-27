@@ -33,6 +33,7 @@ kotlin {
         commonMain.dependencies {
             // The common transport exposes protocol identifiers and coroutine flows.
             api(project(":sab:protocol"))
+            implementation(project(":logging"))
             api(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
@@ -42,7 +43,6 @@ kotlin {
         jvmMain {
             kotlin.srcDir("src/main/kotlin")
             dependencies {
-                implementation(project(":logging"))
                 implementation(libs.kotlinx.serialization.json)
             }
         }

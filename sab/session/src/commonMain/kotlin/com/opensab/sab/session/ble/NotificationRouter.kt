@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import java.util.UUID
+
 
 /**
  * Fans the stack's notifications out by characteristic.
@@ -16,7 +16,7 @@ import java.util.UUID
  */
 class NotificationRouter(private val capacity: Int = 64) {
 
-    private class Event(val characteristic: UUID, val payload: ByteArray)
+    private class Event(val characteristic: GattId, val payload: ByteArray)
 
     private val bus = MutableSharedFlow<Event>(
         extraBufferCapacity = capacity,
@@ -24,9 +24,9 @@ class NotificationRouter(private val capacity: Int = 64) {
     )
 
     /** False only if the bus refused the event, which [BufferOverflow.DROP_OLDEST] never does. */
-    fun publish(characteristic: UUID, payload: ByteArray): Boolean = bus.tryEmit(Event(characteristic, payload))
+    fun publish(characteristic: GattId, payload: ByteArray): Boolean = bus.tryEmit(Event(characteristic, payload))
 
-    fun stream(characteristic: UUID): Flow<ByteArray> = bus
+    fun stream(characteristic: GattId): Flow<ByteArray> = bus
         .filter { it.characteristic == characteristic }
         .map { it.payload }
 }

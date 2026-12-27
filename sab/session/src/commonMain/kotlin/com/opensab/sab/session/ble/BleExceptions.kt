@@ -1,7 +1,7 @@
 package com.opensab.sab.session.ble
 
-import com.opensab.sab.protocol.ble.SabGattUuids
-import java.util.UUID
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
+
 import kotlin.time.Duration
 
 sealed class BleTransportException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -37,7 +37,7 @@ class BleDisconnectedException(
 ) : BleTransportException(message, cause)
 
 class GattCharacteristicNotFoundException(
-    val characteristicUuid: UUID,
+    val characteristicUuid: GattId,
     message: String = "GATT characteristic not found: $characteristicUuid"
 ) : BleTransportException(message)
 

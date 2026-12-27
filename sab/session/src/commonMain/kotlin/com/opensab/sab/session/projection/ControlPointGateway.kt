@@ -1,10 +1,11 @@
 package com.opensab.sab.session.projection
 
 import com.opensab.logging.Log
-import com.opensab.sab.protocol.ble.SabGattUuids
 import com.opensab.sab.protocol.projection.CommandId
 import com.opensab.sab.protocol.projection.Receipt
 import com.opensab.sab.protocol.projection.ReceiptParser
+import com.opensab.sab.session.SessionLock
+import com.opensab.sab.session.ble.GattIds
 import com.opensab.sab.session.ble.GattTransport
 import com.opensab.sab.session.coroutines.isCancellationOfTheCaller
 import com.opensab.sab.session.coroutines.runCatchingCancellable
@@ -13,13 +14,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.ArrayDeque
-import java.util.Deque
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -88,7 +90,8 @@ class DefaultControlPointGateway : ControlPointGateway {
 
     private class Pending(val commandId: CommandId, val requestId: Int)
 
-    private val pendingCommands: Deque<Pending> = ArrayDeque()
+    private val pendingLock = SessionLock()
+    private val pendingCommands = ArrayDeque<Pending>()
     private val commandMutex = Mutex()
     private class Waiter(val command: CommandId, val id: Int) {
         val result = CompletableDeferred<Receipt>()
@@ -98,18 +101,20 @@ class DefaultControlPointGateway : ControlPointGateway {
         val result = CompletableDeferred<ByteArray>()
         private val unexpected = mutableListOf<ByteArray>()
 
-        @Synchronized
+        private val responseLock = SessionLock()
+
         fun accept(raw: ByteArray) {
-            if (result.isCompleted) return
-            if (raw.size in 3..4 && raw[0] == command.toByte() && raw[1] == id.toByte()) {
-                result.complete(raw.copyOf())
-            } else if (unexpected.size < 16) {
-                unexpected.add(raw.copyOf())
+            responseLock.guarded {
+                if (result.isCompleted) return
+                if (raw.size in 3..4 && raw[0] == command.toByte() && raw[1] == id.toByte()) {
+                    result.complete(raw.copyOf())
+                } else if (unexpected.size < 16) {
+                    unexpected.add(raw.copyOf())
+                }
             }
         }
 
-        @Synchronized
-        fun unexpectedRx() = unexpected.toList()
+        fun unexpectedRx() = responseLock.guarded { unexpected.toList() }
     }
 
     /** The gateway owns one subscription and its waiters. Old collectors cannot signal a new link. */
@@ -134,14 +139,14 @@ class DefaultControlPointGateway : ControlPointGateway {
     }
 
     override suspend fun acquireExclusive(ownerId: String): ControlPointLease {
-        val lease = synchronized(pendingCommands) {
+        val lease = pendingLock.guarded {
             checkAdmission()
             check(link != null) { "ControlPoint subscription is inactive" }
             ControlPointLease(++nextToken, ownerId).also { acquiring = it }
         }
         try {
             return commandMutex.withLock {
-                synchronized(pendingCommands) {
+                pendingLock.guarded {
                     if (acquiring !== lease) throw CancellationException("ControlPoint stopped")
                     exclusiveLease = lease
                     acquiring = null
@@ -149,11 +154,11 @@ class DefaultControlPointGateway : ControlPointGateway {
                 }
             }
         } finally {
-            synchronized(pendingCommands) { if (acquiring === lease) acquiring = null }
+            pendingLock.guarded { if (acquiring === lease) acquiring = null }
         }
     }
 
-    override fun releaseExclusive(lease: ControlPointLease): Boolean = synchronized(pendingCommands) {
+    override fun releaseExclusive(lease: ControlPointLease): Boolean = pendingLock.guarded {
         if (exclusiveLease !== lease) return false
         exclusiveLease = null
         true
@@ -172,10 +177,10 @@ class DefaultControlPointGateway : ControlPointGateway {
         require(rawCommandId != CommandId.FIRMWARE_UPDATE.value) { "DFU command 0x0B is unconditionally blocked" }
         require((frame[0].toInt() and 0xFF) == rawCommandId)
         require((frame[1].toInt() and 0xFF) == (requestId and 0xFF))
-        synchronized(pendingCommands) { check(exclusiveLease === lease) }
+        pendingLock.guarded { check(exclusiveLease === lease) }
         return commandMutex.withLock {
             val target = RawWaiter(rawCommandId, requestId)
-            val current = synchronized(pendingCommands) {
+            val current = pendingLock.guarded {
                 check(exclusiveLease === lease)
                 checkNotNull(link).also { it.rawWaiter = target }
             }
@@ -199,9 +204,11 @@ class DefaultControlPointGateway : ControlPointGateway {
     }
 
     private suspend fun writeFrame(transport: GattTransport, frame: ByteArray) {
+        currentCoroutineContext().ensureActive()
+        transport.writeLimits?.let { require(it.permits(frame.size, response = false)) }
         val _ = transport.writeCharacteristic(
-            serviceUuid = SabGattUuids.SERVICE_DATA_COMM,
-            characteristicUuid = SabGattUuids.CHAR_DATA_COMM_CONTROL_POINT,
+            serviceUuid = GattIds.SERVICE_DATA_COMM,
+            characteristicUuid = GattIds.CHAR_DATA_COMM_CONTROL_POINT,
             payload = frame,
             withResponse = false
         ).getOrThrow()
@@ -217,10 +224,10 @@ class DefaultControlPointGateway : ControlPointGateway {
             val owner = coroutineContext[Job]
             try {
                 transport.observeNotifications(
-                    serviceUuid = SabGattUuids.SERVICE_DATA_COMM,
-                    characteristicUuid = SabGattUuids.CHAR_DATA_COMM_CONTROL_POINT,
+                    serviceUuid = GattIds.SERVICE_DATA_COMM,
+                    characteristicUuid = GattIds.CHAR_DATA_COMM_CONTROL_POINT,
                     onSubscriptionArmed = {
-                        synchronized(pendingCommands) {
+                        pendingLock.guarded {
                             if (subscriptionJob !== owner) throw CancellationException("ControlPoint stopped")
                             link = current
                         }
@@ -269,7 +276,7 @@ class DefaultControlPointGateway : ControlPointGateway {
     }
 
     private fun closeLink(current: Link) {
-        synchronized(pendingCommands) {
+        pendingLock.guarded {
             if (link === current) {
                 link = null
                 acquiring = null
@@ -282,7 +289,7 @@ class DefaultControlPointGateway : ControlPointGateway {
     override fun stop() {
         subscriptionJob?.cancel()
         subscriptionJob = null
-        synchronized(pendingCommands) { link }?.let(::closeLink)
+        pendingLock.guarded { link }?.let(::closeLink)
         clear()
     }
 
@@ -293,9 +300,10 @@ class DefaultControlPointGateway : ControlPointGateway {
         payload: ByteArray
     ): Receipt {
         val pending = Pending(commandId, requestId)
-        val current = synchronized(pendingCommands) {
+        val current = pendingLock.guarded {
             checkAdmission()
             val active = checkNotNull(link) { "ControlPointGateway must be started before dispatching frames" }
+            if (active.transport !== transport) throw CancellationException("ControlPoint link changed")
             pendingCommands.addLast(pending)
             active
         }
@@ -303,7 +311,7 @@ class DefaultControlPointGateway : ControlPointGateway {
         try {
             commandMutex.lock()
         } catch (cancelled: CancellationException) {
-            val replacement = synchronized(pendingCommands) {
+            val replacement = pendingLock.guarded {
                 pendingCommands.asSequence().dropWhile { it !== pending }.drop(1)
                     .firstOrNull { it.commandId == commandId }
             }
@@ -317,7 +325,7 @@ class DefaultControlPointGateway : ControlPointGateway {
             }
             throw cancelled
         } finally {
-            synchronized(pendingCommands) { pendingCommands.remove(pending) }
+            pendingLock.guarded { pendingCommands.remove(pending) }
         }
         return try {
             sendFrameAndWaitForReceipt(
@@ -333,7 +341,7 @@ class DefaultControlPointGateway : ControlPointGateway {
     }
 
     override fun clear() {
-        synchronized(pendingCommands) { pendingCommands.clear() }
+        pendingLock.guarded { pendingCommands.clear() }
     }
 
     private suspend fun sendFrameAndWaitForReceipt(
@@ -344,7 +352,7 @@ class DefaultControlPointGateway : ControlPointGateway {
         payload: ByteArray
     ): Receipt {
         val target = Waiter(commandId, requestId)
-        synchronized(pendingCommands) {
+        pendingLock.guarded {
             if (link !== current) throw CancellationException("ControlPoint stopped")
             checkAdmission()
             current.waiter = target
@@ -353,7 +361,7 @@ class DefaultControlPointGateway : ControlPointGateway {
             Log.d("Writing to wire commandId=0x%02X requestId=%d bytes=%d", commandId.value, requestId, payload.size)
             writeFrame(transport, payload)
             withTimeoutOrNull(2.seconds) { target.result.await() } ?: throw ProjectionTimeoutException(
-                "Watchdog expired waiting for Receipt on command 0x%02X (requestId=$requestId)".format(commandId.value)
+                "Watchdog expired waiting for Receipt on command 0x${commandId.value.toString(16).uppercase().padStart(2, '0')} (requestId=$requestId)"
             )
         } finally {
             current.waiter = null
