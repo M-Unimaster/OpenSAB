@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,11 +24,11 @@ class SabModeWatchdogTest {
 
         advanceTimeBy(9.seconds)
         runCurrent()
-        assertEquals("Must not report before the timeout elapses", 0, reports)
+        assertEquals(0, reports, "Must not report before the timeout elapses")
 
         advanceTimeBy(2.seconds)
         runCurrent()
-        assertEquals("Must report exactly once once the timeout elapsed", 1, reports)
+        assertEquals(1, reports, "Must report exactly once once the timeout elapsed")
 
         job.cancel()
     }
@@ -46,7 +46,7 @@ class SabModeWatchdogTest {
         advanceTimeBy(20.seconds)
         runCurrent()
 
-        assertEquals("A granted handover must silence the watchdog", 0, reports)
+        assertEquals(0, reports, "A granted handover must silence the watchdog")
 
         job.cancel()
     }
@@ -67,7 +67,7 @@ class SabModeWatchdogTest {
         advanceTimeBy(20.seconds)
         runCurrent()
 
-        assertEquals("A grant seen during the wait is a grant, whatever the mode is afterwards", 0, reports)
+        assertEquals(0, reports, "A grant seen during the wait is a grant, whatever the mode is afterwards")
 
         job.cancel()
     }
@@ -86,12 +86,12 @@ class SabModeWatchdogTest {
         chosen = 20.seconds
         advanceTimeBy(10.seconds)
         runCurrent()
-        assertEquals("A wait already running keeps the timeout it started with", 1, reports)
+        assertEquals(1, reports, "A wait already running keeps the timeout it started with")
 
         val second = watchdog.start(mode.asStateFlow(), backgroundScope) { reports++ }
         advanceTimeBy(19.seconds)
         runCurrent()
-        assertEquals("The next request waits the new timeout", 1, reports)
+        assertEquals(1, reports, "The next request waits the new timeout")
         advanceTimeBy(2.seconds)
         runCurrent()
         assertEquals(2, reports)

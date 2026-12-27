@@ -10,10 +10,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -97,7 +97,7 @@ class SabModeRetryTest {
 
         open(cluster)
 
-        assertEquals("The opening request is written inline, not scheduled", 1, cluster.requests)
+        assertEquals(1, cluster.requests, "The opening request is written inline, not scheduled")
     }
 
     @Test
@@ -108,16 +108,16 @@ class SabModeRetryTest {
 
         advanceTimeBy(4.seconds)
         runCurrent()
-        assertEquals("Must not request again before the timeout elapses", 1, cluster.requests)
+        assertEquals(1, cluster.requests, "Must not request again before the timeout elapses")
 
         advanceTimeBy(2.seconds)
         runCurrent()
-        assertEquals("Must request again once the timeout elapsed", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "Must request again once the timeout elapsed")
 
         advanceTimeBy(60.seconds)
         runCurrent()
-        assertEquals("The second request is the last one: no loop", 2, cluster.requests)
-        assertEquals("Nothing is assumed unless the rider opted in", 0, cluster.assumed)
+        assertEquals(2, cluster.requests, "The second request is the last one: no loop")
+        assertEquals(0, cluster.assumed, "Nothing is assumed unless the rider opted in")
     }
 
     @Test
@@ -131,7 +131,7 @@ class SabModeRetryTest {
         advanceTimeBy(10.seconds)
         runCurrent()
 
-        assertEquals("A granted handover needs no second request", 1, cluster.requests)
+        assertEquals(1, cluster.requests, "A granted handover needs no second request")
     }
 
     @Test
@@ -147,7 +147,7 @@ class SabModeRetryTest {
         advanceTimeBy(10.seconds)
         runCurrent()
 
-        assertEquals("Going back to HU_MODE is the rider's call, never re-requested", 1, cluster.requests)
+        assertEquals(1, cluster.requests, "Going back to HU_MODE is the rider's call, never re-requested")
     }
 
     @Test
@@ -162,7 +162,7 @@ class SabModeRetryTest {
         advanceTimeBy(60.seconds)
         runCurrent()
 
-        assertEquals("Only the opening request and the one at the timeout", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "Only the opening request and the one at the timeout")
     }
 
     // --- Re-request on HU_MODE ------------------------------------------------------------------
@@ -176,7 +176,7 @@ class SabModeRetryTest {
         cluster.notify(DashboardMode.HU_MODE)
         runCurrent()
 
-        assertEquals("The HU_MODE notification asks again, without waiting for the timeout", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "The HU_MODE notification asks again, without waiting for the timeout")
     }
 
     /**
@@ -215,7 +215,7 @@ class SabModeRetryTest {
         advanceTimeBy(60.seconds)
         runCurrent()
 
-        assertEquals("After the first grant HU_MODE is the rider's call", 1, cluster.requests)
+        assertEquals(1, cluster.requests, "After the first grant HU_MODE is the rider's call")
     }
 
     @Test
@@ -225,7 +225,7 @@ class SabModeRetryTest {
         open(cluster, SabModeFallbacks(rerequestOnHuMode = true))
         advanceTimeBy(6.seconds)
         runCurrent()
-        assertEquals("Opening request plus the one at the timeout", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "Opening request plus the one at the timeout")
 
         repeat(5) {
             advanceTimeBy(2.seconds)
@@ -233,7 +233,7 @@ class SabModeRetryTest {
             runCurrent()
         }
 
-        assertEquals("The window closed with the timeout", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "The window closed with the timeout")
     }
 
     /**
@@ -246,11 +246,11 @@ class SabModeRetryTest {
 
         open(cluster, SabModeFallbacks(rerequestOnHuMode = true)) { cluster.notify(DashboardMode.HU_MODE) }
         runCurrent()
-        assertEquals("The first HU_MODE is answered at once", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "The first HU_MODE is answered at once")
 
         advanceTimeBy(900.milliseconds)
         runCurrent()
-        assertEquals("The next one waits for the spacing", 2, cluster.requests)
+        assertEquals(2, cluster.requests, "The next one waits for the spacing")
 
         advanceTimeBy(200.milliseconds)
         runCurrent()
@@ -258,11 +258,7 @@ class SabModeRetryTest {
 
         advanceTimeBy(60.seconds)
         runCurrent()
-        assertEquals(
-            "Opening, five spaced re-requests inside the 5 s window, and the one at the timeout",
-            7,
-            cluster.requests
-        )
+        assertEquals(7, cluster.requests, "Opening, five spaced re-requests inside the 5 s window, and the one at the timeout")
     }
 
     // --- Projecting without the grant -----------------------------------------------------------
@@ -287,7 +283,7 @@ class SabModeRetryTest {
         advanceTimeBy(2.seconds)
         runCurrent()
 
-        assertEquals("Ask once more first, then project as if granted", listOf("request", "request", "assume"), order)
+        assertEquals(listOf("request", "request", "assume"), order, "Ask once more first, then project as if granted")
     }
 
     @Test

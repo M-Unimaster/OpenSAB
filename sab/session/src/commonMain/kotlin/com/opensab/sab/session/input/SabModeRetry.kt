@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
+
 package com.opensab.sab.session.input
 
 import com.opensab.logging.Log
@@ -13,8 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -48,10 +50,10 @@ class SabModeRetry(
     private val spacing: Duration = 1.seconds
 ) {
 
-    private val openWindows = AtomicInteger()
+    private val openWindows = AtomicInt(0)
 
     /** True through the opening request, retries and final fallback, including in-flight writes. */
-    val isWindowOpen: Boolean get() = openWindows.get() > 0
+    val isWindowOpen: Boolean get() = openWindows.load() > 0
 
     private enum class Outcome { GRANTED, TIMED_OUT, HU_MODE, SPACED }
 
@@ -74,14 +76,14 @@ class SabModeRetry(
         hasGranted: () -> Boolean = { false },
         assumeGranted: () -> Unit
     ): Job {
-        openWindows.incrementAndGet()
+        val _ = openWindows.fetchAndAdd(1)
         val huModeSeen = Channel<Unit>(Channel.CONFLATED)
         val granted = AtomicBoolean(hasGranted() || mode.value == DashboardMode.SAB_MODE)
         val listener = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             modeNotifications.collect { notified ->
                 when (notified) {
-                    DashboardMode.SAB_MODE -> granted.set(true)
-                    DashboardMode.HU_MODE -> if (fallbacks.rerequestOnHuMode && !granted.get()) {
+                    DashboardMode.SAB_MODE -> granted.store(true)
+                    DashboardMode.HU_MODE -> if (fallbacks.rerequestOnHuMode && !granted.load()) {
                         huModeSeen.trySend(Unit)
                     }
                 }
@@ -92,7 +94,7 @@ class SabModeRetry(
             request()
         } catch (failure: Throwable) {
             listener.cancel()
-            openWindows.decrementAndGet()
+            val _ = openWindows.fetchAndAdd(-1)
             throw failure
         }
 
@@ -101,14 +103,14 @@ class SabModeRetry(
             if (outcome == Outcome.TIMED_OUT && !hasGranted()) {
                 Log.w("No 0x09 %d ms after REQUEST_SAB_MODE: requesting SAB_MODE once more", timeout.inWholeMilliseconds)
                 request()
-                if (fallbacks.projectWithoutGrant && !granted.get() && !hasGranted()) {
+                if (fallbacks.projectWithoutGrant && !granted.load() && !hasGranted()) {
                     assumeGranted()
                 }
             }
         }.also { job ->
             job.invokeOnCompletion {
                 listener.cancel()
-                openWindows.decrementAndGet()
+                val _ = openWindows.fetchAndAdd(-1)
             }
         }
     }
@@ -144,7 +146,7 @@ class SabModeRetry(
                 Outcome.GRANTED, Outcome.TIMED_OUT -> break
                 Outcome.SPACED -> continue
                 Outcome.HU_MODE -> {
-                    if (granted.get()) continue
+                    if (granted.load()) continue
                     Log.i("HU_MODE notified before the first grant: requesting SAB_MODE again")
                     spaced = launch { delay(spacing) }
                     request()
@@ -155,6 +157,6 @@ class SabModeRetry(
         deadline.cancel()
         spaced?.cancel()
         // [mode] is state: a grant the rider undid at once can be gone before `first` looks.
-        if (granted.get()) Outcome.GRANTED else outcome
+        if (granted.load()) Outcome.GRANTED else outcome
     }
 }

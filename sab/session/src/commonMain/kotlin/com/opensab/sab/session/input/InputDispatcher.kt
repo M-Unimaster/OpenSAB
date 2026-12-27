@@ -1,8 +1,9 @@
 package com.opensab.sab.session.input
 
 import com.opensab.logging.Log
+import com.opensab.sab.session.SessionLock
 import com.opensab.sab.protocol.assignment.FunctionId
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.session.ble.GattIds as SabGattUuids
 import com.opensab.sab.protocol.input.DashboardMode
 import com.opensab.sab.protocol.input.FunctionNotificationParser
 import com.opensab.sab.protocol.input.HandlebarEvent
@@ -24,26 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.seconds
-
-/**
- * Whether the engine may write to the screen, and on whose word.
- *
- * [CONFIRMED] and [NONE] are the cluster's SAB_MODE and HU_MODE. [ASSUMED] is the one state the BTU
- * never reported: the rider opted into projecting once the opening window closed without a 0x09.
- */
-enum class ScreenGrant { NONE, ASSUMED, CONFIRMED }
-
-/**
- * One stretch of holding the screen. [losses] goes up each time the cluster takes it back, so losing
- * it and getting it again is a different hold even for whoever only sees the end of it. What the
- * cluster answered in one hold says nothing about what it shows in the next.
- */
-data class ScreenHold(val grant: ScreenGrant = ScreenGrant.NONE, val losses: Int = 0) {
-    fun movedTo(next: ScreenGrant) = ScreenHold(
-        grant = next,
-        losses = if (next == ScreenGrant.NONE && grant != ScreenGrant.NONE) losses + 1 else losses
-    )
-}
 
 interface InputDispatcher {
 
@@ -123,17 +104,16 @@ class DefaultInputDispatcher(
      * Sole writer of the grant. Called from three places, all under [grantLock]: the notification
      * collector, [assumeSabMode] and [stopListening].
      */
-    private fun grant(next: ScreenGrant) {
-        _screenHold.value = _screenHold.value.movedTo(next)
-        _screenGrant.value = next
+    private fun publish(next: ScreenOwnership) {
+        ownership = next
+        _screenHold.value = next.hold
+        _screenGrant.value = next.hold.grant
     }
 
-    private val grantLock = Any()
-
-    /** Whether a 0x09 arrived in this session. Guarded by [grantLock]. */
-    private var grantedThisSession = false
+    private val grantLock = SessionLock()
+    private var ownership = ScreenOwnership()
     override val hasGrantedThisSession: Boolean
-        get() = synchronized(grantLock) { grantedThisSession }
+        get() = grantLock.guarded { ownership.hasGrantedThisSession }
 
     private var listeningJob: Job? = null
 
@@ -161,7 +141,7 @@ class DefaultInputDispatcher(
                         }
                         _events.tryEmit(event)
                     } else {
-                        Log.w("Unrecognized notification payload: %s", payload.joinToString(" ") { "%02X".format(it) })
+                        Log.w("Unrecognized notification payload: %s", payload.joinToString(" ") { it.toHexString().uppercase() })
                     }
                 }
             } catch (e: Throwable) {
@@ -197,39 +177,31 @@ class DefaultInputDispatcher(
         // next connection and make SabModeWatchdog never fire against a cluster that granted nothing
         // this session. No screen ownership without a live session.
         _currentMode.value = DashboardMode.HU_MODE
-        synchronized(grantLock) {
-            grantedThisSession = false
-            grant(ScreenGrant.NONE)
+        grantLock.guarded {
+            publish(ownership.stopped())
         }
     }
 
-    private fun onModeNotified(mode: DashboardMode) = synchronized(grantLock) {
-        when (mode) {
-            DashboardMode.SAB_MODE -> {
-                if (_screenGrant.value == ScreenGrant.ASSUMED) {
+    private fun onModeNotified(mode: DashboardMode) = grantLock.guarded {
+        if (ownership.hold.grant == ScreenGrant.ASSUMED) {
+            when (mode) {
+                DashboardMode.SAB_MODE ->
                     Log.i("0x09 arrived after projecting without it: the assumed grant is now confirmed")
-                }
-                grantedThisSession = true
-                grant(ScreenGrant.CONFIRMED)
-            }
-
-            DashboardMode.HU_MODE -> {
-                if (_screenGrant.value == ScreenGrant.ASSUMED) {
+                DashboardMode.HU_MODE ->
                     Log.i("HU_MODE notified while projecting without a 0x09: keeping the assumed grant")
-                } else {
-                    grant(ScreenGrant.NONE)
-                }
             }
         }
+        publish(ownership.onMode(mode))
     }
 
-    override fun assumeSabMode(): Boolean = synchronized(grantLock) {
-        if (grantedThisSession || _screenGrant.value != ScreenGrant.NONE) {
+    override fun assumeSabMode(): Boolean = grantLock.guarded {
+        val next = ownership.assume()
+        if (next == null) {
             Log.i("Not assuming SAB_MODE: the BTU already granted it in this session")
             return false
         }
         Log.w("Assuming SAB_MODE without a 0x09: frames will be written to a cluster that reported HU_MODE")
-        grant(ScreenGrant.ASSUMED)
+        publish(next)
         true
     }
 
