@@ -2,6 +2,7 @@ package com.opensab.sab.session.projection
 
 import com.opensab.sab.protocol.projection.IconId
 import com.opensab.sab.protocol.projection.ProjectionFrame
+import com.opensab.sab.session.nowMillis
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -34,7 +35,7 @@ data class QueuedPopUp(
     val duration: Duration = 5.seconds,
     val leftActionIcon: IconId? = IconId.POPUP_CANCEL,
     val rightActionIcon: IconId? = IconId.POPUP_CANCEL,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = nowMillis(),
     val iconVisible: Boolean = true
 ) {
     init {

@@ -287,7 +287,7 @@ private fun ProjectionFrame.logStructure() {
 private fun ProjectionFrame.logScreen(icon: IconId, bg: ColorId, header: String?, first: String?, second: String?) {
     Log.d(
         "%s requestId=%d icon=%s bg=%s headerBytes=%d lineBytes=%d,%d",
-        javaClass.simpleName, requestId, icon, bg, header.byteCount(), first.byteCount(), second.byteCount()
+        this::class.simpleName, requestId, icon, bg, header.byteCount(), first.byteCount(), second.byteCount()
     )
 }
 

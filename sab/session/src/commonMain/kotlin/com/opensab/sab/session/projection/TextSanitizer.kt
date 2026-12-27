@@ -1,8 +1,5 @@
 package com.opensab.sab.session.projection
 
-import java.text.Normalizer
-import java.util.regex.Pattern
-
 /**
  * An interface rather than a static object so that an implementation backed by
  * `android.icu.text.Transliterator` (romanizing Thai, Korean, Lao) can replace this default when a
@@ -17,7 +14,7 @@ fun interface TextSanitizer {
  * Strips diacritics and maps non-ASCII characters to standard Latin equivalents for segment / LCD
  * motorcycle clusters that lack fonts for Unicode scripts.
  *
- * JVM-pure: uses [java.text.Normalizer] so every degradation is unit-testable without Robolectric.
+ * Only canonical Unicode normalization depends on the platform.
  *
  * Deliberately outside the Hilt graph: callers depend on [TextSanitizer], and `provideTextSanitizer`
  * is the single binding. An `@Inject constructor` here would add a second one for the concrete
@@ -40,17 +37,16 @@ class AsciiFoldingTextSanitizer : TextSanitizer {
             }
         }
 
-        val normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD)
-        val stripped = DIACRITICS.matcher(normalized).replaceAll("")
+        // Match the Combining Diacritical Marks block the JVM sanitizer has always removed.
+        val stripped = decomposeText(replaced).filterNot { it in '\u0300'..'\u036F' }
 
-        // By code point, not by char: a character outside the basic plane is two chars in Java.
+        // Emit a single fallback for a supplementary code point, even though it spans two chars.
         val ascii = buildString(stripped.length) {
-            stripped.codePoints().forEach { codePoint ->
-                if (codePoint in 32..126 || codePoint == '\n'.code || codePoint == '\r'.code || codePoint == '\t'.code) {
-                    appendCodePoint(codePoint)
-                } else {
-                    append(fallbackChar)
-                }
+            var index = 0
+            while (index < stripped.length) {
+                val ch = stripped[index++]
+                if (ch.isHighSurrogate() && index < stripped.length && stripped[index].isLowSurrogate()) index++
+                append(if (ch.code in 32..126 || ch == '\n' || ch == '\r' || ch == '\t') ch else fallbackChar)
             }
         }
 
@@ -60,8 +56,6 @@ class AsciiFoldingTextSanitizer : TextSanitizer {
     }
 
     companion object {
-        private val DIACRITICS: Pattern = Pattern.compile("\\p{InCombiningDiacriticalMarks}+")
-
         private val DIRECT_REPLACEMENTS = mapOf(
             '—' to "-",
             '–' to "-",

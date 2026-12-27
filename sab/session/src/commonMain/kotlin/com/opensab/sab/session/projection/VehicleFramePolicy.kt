@@ -4,6 +4,7 @@ import com.opensab.sab.protocol.assignment.ColorId
 import com.opensab.sab.protocol.projection.IconId
 import com.opensab.sab.protocol.projection.ProjectionFrame
 import com.opensab.sab.session.vehicle.VehicleCapabilities
+import kotlin.jvm.JvmName
 
 /**
  * Adapts a frame to what the connected cluster can render, immediately before it is encoded.

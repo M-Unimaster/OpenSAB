@@ -1,7 +1,7 @@
 package com.opensab.sab.session.projection
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class MeasuredGlyphsTest {
 
@@ -17,7 +17,7 @@ class MeasuredGlyphsTest {
     }
 
     @Test
-    fun `composes decomposed accents, which the cluster paints as an asterisk`() {
+    fun `composes decomposed accents which the cluster paints as an asterisk`() {
         assertEquals("Caf\u00E9", MeasuredGlyphs.adapt("Cafe\u0301"))
     }
 

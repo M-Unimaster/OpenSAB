@@ -2,11 +2,13 @@ package com.opensab.sab.session.projection
 
 import com.opensab.logging.Log
 import com.opensab.sab.protocol.projection.ActiveIndicator
+import com.opensab.sab.session.SessionLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * Single owner of the cluster status bar — of its value **and** of its write order.
@@ -29,6 +31,7 @@ class ActiveIndicatorsPublisher(
     private val screenProjector: ScreenProjector
 ) {
 
+    private val activeLock = SessionLock()
     private val active = mutableSetOf<ActiveIndicator>()
     private var lastMask: Int = 0
 
@@ -43,7 +46,7 @@ class ActiveIndicatorsPublisher(
     /**
      * Holds computing and writing together as one operation.
      *
-     * A `Mutex` rather than the `synchronized` block below because [set] suspends across the write,
+     * A `Mutex` rather than the `guarded` block below because [set] suspends across the write,
      * and a monitor cannot be held across a suspension point.
      */
     private val writeOrder = Mutex()
@@ -62,12 +65,12 @@ class ActiveIndicatorsPublisher(
 
     /** Bitmask currently projected on the cluster. */
     val mask: Int
-        get() = synchronized(active) { lastMask }
+        get() = activeLock.guarded { lastMask }
 
     /** Turns [indicator] on or off and projects the resulting mask when it actually changed. */
     suspend fun set(indicator: ActiveIndicator, enabled: Boolean) {
         writeOrder.withLock {
-            val mask = synchronized(active) {
+            val mask = activeLock.guarded {
                 if (enabled) active += indicator else active -= indicator
                 val next = ActiveIndicator.maskOf(active)
                 if (next != lastMask) {
@@ -105,7 +108,7 @@ class ActiveIndicatorsPublisher(
 
     /** Drops every indicator without writing to the cluster; used when the session ends. */
     fun clear() {
-        synchronized(active) {
+        activeLock.guarded {
             suppressed = false
             active.clear()
             lastMask = 0

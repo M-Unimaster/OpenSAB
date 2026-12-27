@@ -1,7 +1,5 @@
 package com.opensab.sab.session.projection
 
-import java.text.Normalizer
-
 /**
  * Rewrites what a [com.opensab.sab.session.vehicle.MeasuredCluster] paints as `*`, and nothing else.
  *
@@ -12,7 +10,7 @@ object MeasuredGlyphs {
 
     fun adapt(text: String): String {
         // Composed first: the panel has a glyph for `é` and none for an accent on its own.
-        val composed = Normalizer.normalize(text, Normalizer.Form.NFC).replace("\r\n", " ")
+        val composed = composeText(text).replace("\r\n", " ")
         return buildString(composed.length) {
             for (ch in composed) {
                 if (ch !in COMBINING_ACCENTS) append(replacementFor(ch))

@@ -1,7 +1,7 @@
 package com.opensab.sab.session.projection
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class AsciiFoldingTextSanitizerTest {
 
@@ -84,7 +84,7 @@ class AsciiFoldingTextSanitizerTest {
 
     /** One character the cluster cannot draw is one `?`, also when Java needs two chars to hold it. */
     @Test
-    fun `an emoji outside the basic plane becomes one fallback character, not two`() {
+    fun `an emoji outside the basic plane becomes one fallback character instead of two`() {
         assertEquals("Ok ?", sanitizer.toAscii("Ok 👍"))
         assertEquals("??", sanitizer.toAscii("🎵🎵"))
     }
