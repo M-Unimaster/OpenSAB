@@ -110,3 +110,8 @@ and operation with a locked iPhone remain untested.
 Choose Simulate Bluetooth inspection while stopped to explore complete,
 incomplete and denied profiles. InspectionUITests cover both languages.
 This flow creates a SimulatedInspection only and has no characteristic operations.
+
+In Debug on the simulator, choose Simulate shared session for a synthetic
+end-to-end run. Start, grant the display, change pages, return to Honda and
+grant again. Dropping the simulated connection offers one evidence-driven
+return. SessionLabUITests exercise this sequence in both languages.

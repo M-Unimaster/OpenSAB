@@ -68,6 +68,11 @@ private struct PreviewView: View {
                         NavigationLink("Simulate Bluetooth inspection") { InspectionView() }
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("demo.inspection")
+                        #if DEBUG && targetEnvironment(simulator)
+                        NavigationLink("Simulate shared session") { SessionLabView() }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("demo.session")
+                        #endif
                     } else {
                         if model.state == .honda {
                             Button("Show OpenSAB") { model.session.grant() }

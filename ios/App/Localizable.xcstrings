@@ -137,6 +137,23 @@
         }
       }
     },
+    "Grant display": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant display"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige freigeben"
+          }
+        }
+      }
+    },
     "Handlebar notifications unavailable": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +256,23 @@
         }
       }
     },
+    "Next page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next page"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Seite"
+          }
+        }
+      }
+    },
     "Offline simulation": {
       "extractionState": "manual",
       "localizations": {
@@ -286,6 +320,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenSAB display"
+          }
+        }
+      }
+    },
+    "Page not confirmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page not confirmed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite nicht bestätigt"
+          }
+        }
+      }
+    },
+    "Preparing session…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing session…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "Previous page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous page"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorherige Seite"
+          }
+        }
+      }
+    },
+    "Ready to simulate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to simulate"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation bereit"
+          }
+        }
+      }
+    },
+    "Reconnect once within 30 seconds of the loss. After that, start a new simulation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect once within 30 seconds of the loss. After that, start a new simulation."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innerhalb von 30 Sekunden nach Abbruch ist eine Wiederverbindung möglich. Danach die Simulation neu starten."
+          }
+        }
+      }
+    },
+    "Request display again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request display again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige erneut anfordern"
           }
         }
       }
@@ -341,6 +477,23 @@
         }
       }
     },
+    "Shared session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared session"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsame Sitzung"
+          }
+        }
+      }
+    },
     "Show OpenSAB": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +524,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth-Prüfung simulieren"
+          }
+        }
+      }
+    },
+    "Simulate connection loss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate connection loss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungsabbruch simulieren"
+          }
+        }
+      }
+    },
+    "Simulate shared session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate shared session"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsame Sitzung simulieren"
+          }
+        }
+      }
+    },
+    "Simulate the same bike returning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate the same bike returning"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dasselbe Motorrad wieder simulieren"
+          }
+        }
+      }
+    },
+    "Simulated D-pad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated D-pad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simuliertes Steuerkreuz"
           }
         }
       }
@@ -439,6 +660,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simulierte Schreibgrenzen"
+          }
+        }
+      }
+    },
+    "Simulation failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation failed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation fehlgeschlagen"
           }
         }
       }
@@ -545,6 +783,23 @@
         }
       }
     },
+    "Stopping…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird beendet …"
+          }
+        }
+      }
+    },
     "This demo never connects to a motorcycle.": {
       "extractionState": "manual",
       "localizations": {
@@ -558,6 +813,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "This demo never connects to a motorcycle."
+          }
+        }
+      }
+    },
+    "Use the simulated D-pad to grant the display.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the simulated D-pad to grant the display."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib die Anzeige mit dem simulierten Steuerkreuz frei."
+          }
+        }
+      }
+    },
+    "Waiting for display grant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for display grant"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf Anzeigefreigabe"
+          }
+        }
+      }
+    },
+    "Waiting for page receipt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for page receipt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf Seitenbestätigung"
           }
         }
       }
