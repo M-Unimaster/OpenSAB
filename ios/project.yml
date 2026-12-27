@@ -1,0 +1,64 @@
+name: OpenSAB
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.0"
+    GENERATE_INFOPLIST_FILE: YES
+    "KMP_TARGET[sdk=iphoneos*]": iosArm64
+    "KMP_TARGET[sdk=iphonesimulator*]": iosSimulatorArm64
+    FRAMEWORK_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/build/bin/$(KMP_TARGET)/$(KMP_FRAMEWORK)"'
+  configs:
+    Debug:
+      KMP_FRAMEWORK: debugFramework
+    Release:
+      KMP_FRAMEWORK: releaseFramework
+targets:
+  OpenSAB:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.opensab.ios.offline
+        INFOPLIST_KEY_CFBundleDisplayName: OpenSAB Demo
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        OTHER_LDFLAGS: "$(inherited) -framework OpenSABKit -lc++"
+  OpenSABTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.opensab.ios.offline.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/OpenSAB.app/OpenSAB"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: OpenSAB
+  OpenSABUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.opensab.ios.offline.uitests
+        TEST_TARGET_NAME: OpenSAB
+    dependencies:
+      - target: OpenSAB
+schemes:
+  OpenSAB:
+    build:
+      targets:
+        OpenSAB: all
+    test:
+      targets: [OpenSABTests, OpenSABUITests]

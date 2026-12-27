@@ -16,3 +16,21 @@ The generated headers under ios/build/bin/*/*Framework/OpenSABKit.framework/Head
 should contain only the preview API and Kotlin interop support. Session and protocol
 are implementation dependencies. Neither a simulator run nor device compilation
 validates radio or hardware behavior.
+
+## SwiftUI client
+
+The project source is ios/project.yml. Install Xcode with an iOS 27 SDK and
+runtime, plus XcodeGen 2.49.0. Select an available iPhone simulator from
+the output below and substitute its UDID:
+
+    xcrun simctl list devices available
+    ios/verify.sh <simulator-udid>
+
+This links both Kotlin frameworks, generates the project, runs Swift unit and
+UI tests, compiles an unsigned generic iPhone Release, and inspects both app
+manifests for unwanted capabilities. Add OFFLINE=1 for cached Gradle dependencies.
+For interactive testing, open ios/OpenSAB.xcodeproj after verification, select
+the OpenSAB scheme and an iOS 27 iPhone simulator, then Run. Repeat verification
+after changing Kotlin or project.yml. The target uses simulator Debug and device
+Release framework paths by configuration. No developer team or physical device
+is required for this workflow.
