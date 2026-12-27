@@ -63,3 +63,10 @@ serializes requests, distinguishes write budgets, confirms subscriptions, and
 retires the link on ambiguous cancellation. The port carries only allowlisted
 channel names, transient request numbers and operation bytes. Do not retain or
 log payloads. Kotlin tests use a synthetic port and a virtual clock.
+
+The Swift implementation binds each callback to its link, characteristic and
+pending operation. Discovery defaults to inspection, which rejects all
+characteristic operations. Full mode requires a complete profile and confirmed
+subscriptions before assignment. CoreBluetooth write completion is not a
+protocol receipt. Expiry closes the link instead of reusing its callbacks.
+Synthetic Swift tests exercise identity, cancellation, capacity and late events.

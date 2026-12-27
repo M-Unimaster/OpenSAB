@@ -10,11 +10,15 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         case candidate(UUID)
         case scanFinished
         case discovered(SABProfile)
+        case notification(SABChannel, Data)
         case closed(SABLinkFailure)
     }
 
+    typealias Completion = (Result<Data, SABLinkFailure>) -> Void
+
     var receive: ((Event) -> Void)?
     private let catalog: SABGATTCatalog
+    private let access: SABAccess
     private var central: CBCentralManager?
     private var selection = SABSelection()
     private var candidates: [UUID: CBPeripheral] = [:]
@@ -25,10 +29,14 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
     private var services: [CBService] = []
     private var awaitingServices = false
     private var fields: [SABChannel: CBCharacteristic] = [:]
+    private var gate: SABOperationGate?
+    private var completion: Completion?
     private var deadline: Task<Void, Never>?
     private var closed = false
-    init(catalog: SABGATTCatalog) {
+
+    init(catalog: SABGATTCatalog, access: SABAccess = .inspectOnly) {
         self.catalog = catalog
+        self.access = access
     }
 
     /// The offline demo intentionally has no Bluetooth entitlement text. Leave
@@ -128,6 +136,8 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
                 properties: fields.mapValues { $0.properties.sabProperties },
                 withResponse: peripheral.maximumWriteValueLength(for: .withResponse),
                 withoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse))
+            if access == .session, !profile.missing.isEmpty { return close(.incomplete) }
+            gate = SABOperationGate(profile: profile, access: access)
             receive?(.discovered(profile))
             return
         }
@@ -159,8 +169,94 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         nextService(peripheral)
     }
 
+    func perform(_ op: SABOperation, completion: @escaping Completion) {
+        guard let peer, peer.state == .connected, gate != nil else {
+            return completion(.failure(closed ? .closed : .unavailable))
+        }
+        let decision = gate?.begin(op, capacity: peer.canSendWriteWithoutResponse)
+        if case .reject(let reason) = decision { return completion(.failure(reason)) }
+        self.completion = completion
+        armTimeout(seconds: 5)
+        if case .issue(let issued) = decision { issue(issued, on: peer) }
+    }
+
+    private func issue(_ op: SABOperation, on peripheral: CBPeripheral) {
+        guard let field = fields[op.channel] else { return close(.changed) }
+        switch op {
+        case .read: peripheral.readValue(for: field)
+        case .subscribe(let channel):
+            if gate?.isSubscribed(channel) == true && field.isNotifying {
+                finish(op)
+            } else {
+                peripheral.setNotifyValue(true, for: field)
+            }
+        case .write(_, let bytes, let response):
+            let kind: CBCharacteristicWriteType = response ? .withResponse : .withoutResponse
+            guard bytes.count <= peripheral.maximumWriteValueLength(for: kind) else {
+                return close(.oversize)
+            }
+            peripheral.writeValue(bytes, for: field, type: kind)
+            if !response { finish(op, .success(bytes)) }
+        }
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral === peer, let op = gate?.ready(capacity: peripheral.canSendWriteWithoutResponse)
+        else { return }
+        issue(op, on: peripheral)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic,
+                    error: Error?) {
+        guard peripheral === peer, let op = gate?.pending,
+              case .write(let channel, let bytes, true) = op, fields[channel] === characteristic else { return }
+        if error != nil { close(.failed) } else { finish(op, .success(bytes)) }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor field: CBCharacteristic,
+                    error: Error?) {
+        guard peripheral === peer, let channel = channel(for: field) else { return }
+        guard error == nil, field.isNotifying else { return close(.unarmed) }
+        finish(.subscribe(channel))
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor field: CBCharacteristic, error: Error?) {
+        guard peripheral === peer, let channel = channel(for: field) else { return }
+        if gate?.pending == .read(channel) {
+            if error == nil, let bytes = field.value { finish(.read(channel), .success(bytes)) }
+            else if channel == .firmware { finish(.read(channel), .failure(.failed)) }
+            else { close(.failed) }
+        } else if gate?.isSubscribed(channel) == true {
+            guard error == nil, let bytes = field.value else { return close(.failed) }
+            guard gate?.acceptsNotification(channel) == true else { return }
+            if channel == .input, gate?.acceptInput(bytes) == true {
+                deadline?.cancel()
+                let cancelled = completion
+                completion = nil
+                receive?(.notification(channel, bytes))
+                cancelled?(.failure(.unarmed))
+            } else {
+                receive?(.notification(channel, bytes))
+            }
+        }
+    }
+
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
         if peripheral === peer { close(.changed) }
+    }
+
+    private func channel(for field: CBCharacteristic) -> SABChannel? {
+        guard let id = UUID(uuidString: field.uuid.uuidString), let channel = catalog.channels[id],
+              fields[channel] === field else { return nil }
+        return channel
+    }
+
+    private func finish(_ op: SABOperation, _ result: Result<Data, SABLinkFailure> = .success(Data())) {
+        guard gate?.complete(op) == true else { return }
+        deadline?.cancel()
+        let callback = completion
+        completion = nil
+        callback?(result)
     }
 
     private func armTimeout(seconds: Int = 20) {
@@ -177,6 +273,7 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         guard !closed else { return }
         closed = true
         deadline?.cancel()
+        gate?.retire()
         if central?.state == .poweredOn {
             if scanning { central?.stopScan() }
             if let peer { central?.cancelPeripheralConnection(peer) }
@@ -189,9 +286,19 @@ final class AppleSABTransport: NSObject, @preconcurrency CBCentralManagerDelegat
         services.removeAll()
         fields.removeAll()
         discovering = nil
+        let callback = completion
         let notify = receive
+        completion = nil
         receive = nil
+        Self.finishRetirement(reason, notify: notify, completion: callback)
+    }
+
+    /// Retire the shared listener before an operation failure can synchronously
+    /// resume Kotlin on a dead link. Native-only completions still need delivery.
+    static func finishRetirement(_ reason: SABLinkFailure, notify: ((Event) -> Void)?,
+                                 completion: Completion?) {
         notify?(.closed(reason))
+        completion?(.failure(reason))
     }
 }
 
