@@ -14,12 +14,12 @@ struct SessionRecoveryTests {
 
         func observe(observer: (any PilotObserver)?) {
             self.observer = observer
-            observer?.changed(state: .ready)
+            observer?.pilotChanged(state: .ready)
         }
         func start() { starts += 1 }
         func stop() { stops += 1 }
         func retryDisplay() -> Bool { true }
-        func send(_ state: PilotState) { observer?.changed(state: state) }
+        func send(_ state: PilotState) { observer?.pilotChanged(state: state) }
     }
 
     @MainActor
@@ -61,8 +61,8 @@ struct SessionRecoveryTests {
         #expect(rig.attempts.map(\.starts) == [1, 1])
         let fresh = rig.attempts[1]
         fresh.send(.pageA)
-        stale.changed(state: .failed)
-        stale.changed(state: .stopped)
+        stale.pilotChanged(state: .failed)
+        stale.pilotChanged(state: .stopped)
         #expect(host.isEstablished && host.phase == .pageA && host.restarted)
         fresh.send(.stopping)
         fresh.send(.stopped)
@@ -174,7 +174,7 @@ struct SessionRecoveryTests {
         next.send(.pageB)
         next.send(.stopping)
         let fresh = try #require(rig.host.ticket)
-        stale.changed(state: .failed)
+        stale.pilotChanged(state: .failed)
         next.send(.stopped)
         rig.host.restore(old, selection: rig.selection)
         #expect(rig.host.ticket == fresh && rig.attempts.count == 2)

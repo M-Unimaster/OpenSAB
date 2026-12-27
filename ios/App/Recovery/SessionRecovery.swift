@@ -147,5 +147,5 @@ private final class RecoveryObserver: NSObject, @preconcurrency PilotObserver {
         self.receive = receive
     }
 
-    func changed(state: PilotState) { receive(state) }
+    func pilotChanged(state: PilotState) { receive(state) }
 }
