@@ -97,3 +97,12 @@ retry, assumed display grant or background restoration. Stop cancels the
 attempt, retires the transport and drops the observer. The simulator-only
 SimulatedMotorcycle drives the same owner without any real credential or
 Bluetooth call. Its outcomes are test inputs, never a production fallback.
+
+## Recovery
+
+SessionRecovery hands opaque loss tickets to the shared foreground policy.
+Only fresh evidence for the same selection may reopen a retired session once.
+Failed setup, cold launch and manual stop do not imply that a peer is present.
+The UI does not schedule another retry timer. SessionRecoveryTests use an
+injected monotonic clock and synthetic callbacks. Actual system restoration
+and operation with a locked iPhone remain untested.
