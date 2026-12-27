@@ -1,6 +1,159 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld bytes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bytes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Byte"
+          }
+        }
+      }
+    },
+    "Access denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access denied"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff verweigert"
+          }
+        }
+      }
+    },
+    "All required channels present": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All required channels present"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle benötigten Kanäle vorhanden"
+          }
+        }
+      }
+    },
+    "Checking simulated services…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking simulated services…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte Dienste werden geprüft…"
+          }
+        }
+      }
+    },
+    "Choose a scenario": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a scenario"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szenario auswählen"
+          }
+        }
+      }
+    },
+    "Choose a simulated motorcycle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a simulated motorcycle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simuliertes Motorrad auswählen"
+          }
+        }
+      }
+    },
+    "Complete profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständiges Profil"
+          }
+        }
+      }
+    },
+    "End simulation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End simulation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation beenden"
+          }
+        }
+      }
+    },
+    "Handlebar notifications unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handlebar notifications unavailable"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Benachrichtigungen vom Lenker verfügbar"
+          }
+        }
+      }
+    },
     "Honda menu": {
       "extractionState": "manual",
       "localizations": {
@@ -14,6 +167,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Honda menu"
+          }
+        }
+      }
+    },
+    "Incomplete profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unvollständiges Profil"
+          }
+        }
+      }
+    },
+    "Inspect demo motorcycle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect demo motorcycle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Motorrad prüfen"
+          }
+        }
+      }
+    },
+    "Inspection failed. Try another scenario.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspection failed. Try another scenario."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfung fehlgeschlagen. Wähle ein anderes Szenario."
+          }
+        }
+      }
+    },
+    "Looking for a demo motorcycle…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for a demo motorcycle…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Motorrad wird gesucht…"
           }
         }
       }
@@ -69,6 +290,23 @@
         }
       }
     },
+    "Required channels missing: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required channels missing: %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlende Pflichtkanäle: %lld"
+          }
+        }
+      }
+    },
     "Return to Honda": {
       "extractionState": "manual",
       "localizations": {
@@ -86,6 +324,23 @@
         }
       }
     },
+    "Sample data only. This demo does not use Bluetooth.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data only. This demo does not use Bluetooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Beispieldaten. Diese Demo nutzt kein Bluetooth."
+          }
+        }
+      }
+    },
     "Show OpenSAB": {
       "extractionState": "manual",
       "localizations": {
@@ -99,6 +354,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show OpenSAB"
+          }
+        }
+      }
+    },
+    "Simulate Bluetooth inspection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate Bluetooth inspection"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Prüfung simulieren"
+          }
+        }
+      }
+    },
+    "Simulated access denied. Try another scenario.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated access denied. Try another scenario."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff in der Simulation verweigert. Wähle ein anderes Szenario."
+          }
+        }
+      }
+    },
+    "Simulated inspection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated inspection"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte Prüfung"
+          }
+        }
+      }
+    },
+    "Simulated services": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated services"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte Dienste"
+          }
+        }
+      }
+    },
+    "Simulated write limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated write limits"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte Schreibgrenzen"
           }
         }
       }
@@ -218,6 +558,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "This demo never connects to a motorcycle."
+          }
+        }
+      }
+    },
+    "With response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With response"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Antwort"
+          }
+        }
+      }
+    },
+    "Without response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without response"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Antwort"
           }
         }
       }

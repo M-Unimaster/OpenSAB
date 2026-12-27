@@ -106,3 +106,7 @@ Failed setup, cold launch and manual stop do not imply that a peer is present.
 The UI does not schedule another retry timer. SessionRecoveryTests use an
 injected monotonic clock and synthetic callbacks. Actual system restoration
 and operation with a locked iPhone remain untested.
+
+Choose Simulate Bluetooth inspection while stopped to explore complete,
+incomplete and denied profiles. InspectionUITests cover both languages.
+This flow creates a SimulatedInspection only and has no characteristic operations.
