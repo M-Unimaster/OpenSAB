@@ -62,12 +62,12 @@ struct SABTransportTests {
     }
 
     @Test func lengthAndWriteKindAreIndependent() {
-        let caps = SABProfile(properties: profile().properties, withResponse: 128, withoutResponse: 20)
-        var gate = SABOperationGate(profile: caps, access: .session)
+        var gate = SABOperationGate(profile: profile(), access: .session)
         var synthetic = Data(repeating: 0, count: 129)
         synthetic[0] = 2
+        // The entire first-pairing command would fit but is outside the paired-only pilot.
         #expect(gate.begin(.write(.security, synthetic, withResponse: true), capacity: true)
-            == .reject(.oversize))
+            == .reject(.unsupported))
         #expect(gate.begin(.write(.security, synthetic, withResponse: false), capacity: true)
             == .reject(.unsupported))
         #expect(gate.begin(.write(.assignment, Data([0xff]), withResponse: false), capacity: true)
@@ -76,6 +76,9 @@ struct SABTransportTests {
                                  withResponse: false), capacity: true) == .reject(.oversize))
         let allowed = SABOperation.write(.security, Data([1, 0]) + Data(repeating: 0, count: 16),
                                           withResponse: true)
+        let caps = SABProfile(properties: profile().properties, withResponse: 17, withoutResponse: 20)
+        var limited = SABOperationGate(profile: caps, access: .session)
+        #expect(limited.begin(allowed, capacity: true) == .reject(.oversize))
         #expect(gate.begin(allowed, capacity: false) == .issue(allowed))
         #expect(gate.complete(allowed) == true)
     }

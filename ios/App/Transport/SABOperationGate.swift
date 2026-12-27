@@ -29,8 +29,7 @@ enum SABOperation: Equatable {
         case .read(let channel): channel.required.contains(.read)
         case .subscribe(let channel): channel.required.contains(.notify)
         case .write(.security, let bytes, true):
-            (bytes.count == 129 && bytes.first == 2) ||
-                (bytes.count == 18 && bytes.starts(with: [1, 0]))
+            bytes.count == 18 && bytes.starts(with: [1, 0])
         case .write(.assignment, let bytes, false):
             bytes.first == 1 || bytes.first == 2 || bytes == Data([3])
         case .write(.control, let bytes, false): bytes.first == 10 || bytes.first == 1
