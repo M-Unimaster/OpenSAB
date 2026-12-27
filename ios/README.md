@@ -75,8 +75,8 @@ Synthetic Swift tests exercise identity, cancellation, capacity and late events.
 
 The native verifier uses the existing paired verification routines from #56.
 Keychain lookup is local, noninteractive and read-only. Missing, locked, denied
-and malformed results stop verification. The existing credential may be
-unavailable under a different signing identity. No provisioning, replacement,
+and malformed results stop verification. A separate app identity has no access
+to credentials from another app. No provisioning, replacement,
 migration or first pairing is implemented. Only the typed outcome reaches
 the shared session. PairedVerificationTests inject synthetic status codes and
 fixtures. They do not inspect the Keychain or demonstrate lock-state behavior.
@@ -115,3 +115,8 @@ In Debug on the simulator, choose Simulate shared session for a synthetic
 end-to-end run. Start, grant the display, change pages, return to Honda and
 grant again. Dropping the simulated connection offers one evidence-driven
 return. SessionLabUITests exercise this sequence in both languages.
+
+StationaryPilot separates explicit scan, inspection and full-test intent.
+Its tests inject a synthetic link. Opaque choices are scoped to one scan and
+the application rejects duplicate names. A name is a local selection aid,
+never proof of verification. No path imports credentials from another build.
