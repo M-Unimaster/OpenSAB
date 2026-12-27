@@ -50,7 +50,7 @@ class SharedPipelineTest {
         val allowAssignment = CompletableDeferred<Unit>()
         val armed = mutableSetOf<GattId>()
         val modes = Channel<ByteArray>(Channel.UNLIMITED)
-        private val assignments = Channel<ByteArray>(Channel.UNLIMITED)
+        val assignments = Channel<ByteArray>(Channel.UNLIMITED)
         private val receipts = Channel<ByteArray>(Channel.UNLIMITED)
         var records = 0
 
@@ -230,6 +230,43 @@ class SharedPipelineTest {
         )
         assertEquals(0, peer.records)
         assertClean(peer)
+    }
+
+    @Test
+    fun linkLossReportedByTheAdapterWhileArmingCannotStartAssignment() = runTest {
+        val peer = Peer(false)
+        val owner = start(peer)
+        try {
+            runCurrent()
+            assertEquals(ConnectionStep.RUNNING_ASSIGNMENT, assertIs<SabSessionState.Connecting>(owner.state.value).step)
+            peer.connectionState.value = BleConnectionState.Disconnected
+            // The adapter fails its pending subscription operation on disconnect.
+            peer.allowAssignment.completeExceptionally(IllegalStateException("Synthetic link loss"))
+            runCurrent()
+            assertIs<SabSessionState.Error>(owner.state.value)
+            assertEquals(0, peer.records)
+            assertEquals(listOf("prepare", "open", "session", "identity", "close"), peer.trace)
+            assertClean(peer)
+        } finally {
+            owner.shutdown()
+        }
+    }
+
+    @Test
+    fun assignmentNotificationsEndingImmediatelyAfterArmingCannotStartProjection() = runTest {
+        val peer = Peer(false)
+        peer.assignments.close()
+        peer.allowAssignment.complete(Unit)
+        val owner = start(peer)
+        try {
+            runCurrent()
+            assertIs<SabSessionState.Error>(owner.state.value)
+            assertEquals(0, peer.records)
+            assertEquals(listOf("prepare", "open", "session", "identity", "close"), peer.trace)
+            assertClean(peer)
+        } finally {
+            owner.shutdown()
+        }
     }
 
     @Test

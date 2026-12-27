@@ -5,6 +5,7 @@ import com.opensab.sab.session.ble.BleConnectionState
 import com.opensab.sab.session.ble.GattId
 import com.opensab.sab.session.ble.GattIds
 import com.opensab.sab.session.ble.GattTransport
+import com.opensab.sab.session.ble.WriteLimits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -23,6 +24,7 @@ import kotlin.test.assertTrue
 class SharedControlPointTest {
     internal class FakeControlPoint : GattTransport {
         override val negotiatedMtu = 247
+        override var writeLimits: WriteLimits? = null
         override val connectionState = MutableStateFlow<BleConnectionState>(
             BleConnectionState.Connected(negotiatedMtu)
         )
@@ -88,6 +90,51 @@ class SharedControlPointTest {
         assertEquals(listOf(255, 1), link.writes)
         link.replies.send(byteArrayOf(10, 1, 1))
         assertEquals(1, next.await().requestId)
+        gateway.stop()
+    }
+
+    @Test
+    fun queuedFrameUsesTheLimitAtDispatchAndAFailureReleasesTheWriter() = runTest {
+        val link = FakeControlPoint().apply { writeLimits = WriteLimits(512, 2) }
+        val gateway = DefaultControlPointGateway()
+        gateway.start(link, backgroundScope)
+        val first = async { gateway.request(link, 1) }
+        val queued = async { assertFailsWith<IllegalArgumentException> { gateway.request(link, 2) } }
+        runCurrent()
+        assertFalse(queued.isCompleted)
+        link.writeLimits = WriteLimits(512, 1)
+        link.replies.send(byteArrayOf(10, 1, 1))
+        assertEquals(1, first.await().requestId)
+        queued.await()
+        assertEquals(listOf(1), link.writes)
+        link.writeLimits = WriteLimits(512, 2)
+        val next = async { gateway.request(link, 3) }
+        runCurrent()
+        link.replies.send(byteArrayOf(10, 3, 1))
+        assertEquals(3, next.await().requestId)
+        assertEquals(listOf(1, 3), link.writes)
+        gateway.stop()
+    }
+
+    @Test
+    fun endOfNotificationsCancelsTheReceiptAndPendingLeaseEvenWithALiveTransport() = runTest {
+        val link = FakeControlPoint()
+        val gateway = DefaultControlPointGateway()
+        gateway.start(link, backgroundScope)
+        val pending = async { gateway.request(link, 1) }
+        runCurrent()
+        val lease = async { gateway.acquireExclusive("old") }
+        runCurrent()
+        assertFalse(lease.isCompleted)
+        link.replies.close()
+        runCurrent()
+        assertTrue(link.connectionState.value is BleConnectionState.Connected)
+        assertTrue(pending.isCancelled)
+        assertTrue(lease.isCancelled)
+        assertFailsWith<IllegalStateException> { gateway.request(link, 2) }
+        assertEquals(listOf(1), link.writes)
+        gateway.start(FakeControlPoint(), backgroundScope)
+        assertTrue(gateway.releaseExclusive(gateway.acquireExclusive("replacement")))
         gateway.stop()
     }
 
