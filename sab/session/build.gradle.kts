@@ -13,6 +13,7 @@ plugins {
 }
 
 kotlin {
+    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
     jvmToolchain(17)
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     returnValueCheckerModeForTests = ReturnValueCheckerMode.Disabled
@@ -29,14 +30,19 @@ kotlin {
     }
 
     sourceSets {
-        commonTest.dependencies { implementation(kotlin("test")) }
+        commonMain.dependencies {
+            // The common transport exposes protocol identifiers and coroutine flows.
+            api(project(":sab:protocol"))
+            api(libs.kotlinx.coroutines.core)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+        }
         jvmMain {
             kotlin.srcDir("src/main/kotlin")
             dependencies {
                 implementation(project(":logging"))
-                // Session APIs expose protocol types and StateFlow to all JVM consumers.
-                api(project(":sab:protocol"))
-                api(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
             }
         }
@@ -53,7 +59,6 @@ kotlin {
             kotlin.srcDir("src/test/kotlin")
             dependencies {
                 implementation(libs.junit)
-                implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.turbine)
             }
         }

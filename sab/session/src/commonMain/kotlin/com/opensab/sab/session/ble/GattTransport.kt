@@ -1,9 +1,8 @@
 package com.opensab.sab.session.ble
 
-import com.opensab.sab.protocol.ble.SabGattUuids
+import com.opensab.sab.protocol.ble.SabGattIds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import java.util.UUID
 
 sealed interface BleConnectionState {
     data object Disconnected : BleConnectionState
@@ -14,6 +13,10 @@ sealed interface BleConnectionState {
 }
 
 interface GattTransport {
+    /** Android negotiates MTU. CoreBluetooth instead reports payload limits per write type. */
+    val writeLimits: WriteLimits? get() = null
+    val supportsMtuRequest: Boolean get() = true
+
     fun gattInventorySnapshot(): GattInventorySnapshot? = null
 
     val connectionState: StateFlow<BleConnectionState>
@@ -21,23 +24,23 @@ interface GattTransport {
 
     /** On success, the bytes that were written. */
     suspend fun writeCharacteristic(
-        serviceUuid: UUID,
-        characteristicUuid: UUID,
+        serviceUuid: GattId,
+        characteristicUuid: GattId,
         payload: ByteArray,
         withResponse: Boolean = true
     ): Result<ByteArray>
 
     suspend fun readCharacteristic(
-        serviceUuid: UUID,
-        characteristicUuid: UUID
+        serviceUuid: GattId,
+        characteristicUuid: GattId
     ): Result<ByteArray>
 
     fun observeNotifications(
-        serviceUuid: UUID,
-        characteristicUuid: UUID,
+        serviceUuid: GattId,
+        characteristicUuid: GattId,
         onSubscriptionArmed: (suspend () -> Unit)? = null
     ): Flow<ByteArray>
 
-    suspend fun requestMtu(mtu: Int = SabGattUuids.TARGET_MTU): Result<Int>
+    suspend fun requestMtu(mtu: Int = SabGattIds.TARGET_MTU): Result<Int>
     suspend fun disconnect()
 }
