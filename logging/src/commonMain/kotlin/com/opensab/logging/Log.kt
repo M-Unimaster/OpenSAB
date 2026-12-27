@@ -1,6 +1,7 @@
 package com.opensab.logging
 
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * The one way code outside `ui/` logs. It has Timber's call shape and depends on nothing, so the
@@ -14,6 +15,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Any thread may log; each call reads the sink once, so the sink must be thread-safe. Nothing is
  * formatted or tagged here: `TimberLogSink` hands the arguments to Timber untouched.
  */
+@OptIn(ExperimentalAtomicApi::class)
 object Log {
     const val VERBOSE = 2
     const val DEBUG = 3
@@ -32,7 +34,7 @@ object Log {
 
     /** Removes [sink] if it is the installed one. For tests: the application never uninstalls. */
     fun uninstall(sink: LogSink) {
-        this.sink.compareAndSet(sink, null)
+        val _ = this.sink.compareAndSet(sink, null)
     }
 
     fun v(message: String?, vararg args: Any?) = emit(VERBOSE, null, message, args)
@@ -47,6 +49,6 @@ object Log {
     fun e(t: Throwable?, message: String?, vararg args: Any?) = emit(ERROR, t, message, args)
 
     private fun emit(priority: Int, t: Throwable?, message: String?, args: Array<out Any?>) {
-        sink.get()?.log(priority, t, message, args)
+        sink.load()?.log(priority, t, message, args)
     }
 }
