@@ -1,8 +1,7 @@
 name: iOS
 
-# Runs the iOS tests of every shared module that declares the iosSimulatorArm64 target, compiles for the
-# iPhone every one that declares iosArm64, and says so when none does yet. A module that gains a target is
-# picked up without touching this file.
+# One Apple runner discovers shared targets and reuses the checkout for Swift.
+# New Kotlin modules are discovered automatically. Losing a required target fails the job.
 
 on:
   push:
@@ -13,6 +12,13 @@ on:
       - 'domain/**'
       - 'cluster/**'
       - 'ios/**'
+      - 'build-logic/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
       - '.github/workflows/ios.yml'
       - '.github/scripts/count_ios_tests.py'
   pull_request:
@@ -29,8 +35,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: xcode-27
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash # with pipefail, unlike the default
@@ -49,45 +55,88 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
-      # On its own, so that a build that does not even configure fails here instead of looking like one
-      # without targets.
-      - name: Look for iOS targets
+      - name: Check the hosted Apple toolchain
+        run: |
+          sw_vers
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          xcrun --sdk iphonesimulator --show-sdk-version | grep -E '^27[.]'
+          xcrun swift --version
+          java -version
+          python3 --version
+          ./gradlew --version
+
+      - name: Check synthetic selection and result fixtures
+        run: python3 -B -m unittest discover -s ios/ci -v
+
+      - name: Discover and validate Kotlin targets
         id: targets
         run: |
-          ./gradlew --quiet tasks --all > tasks.txt
-          tasks_named() { sed -nE "s/^(([^ :]+:)*$1)( .*)?$/:\1/p" tasks.txt | sort -u | tr '\n' ' '; }
-          TESTS=$(tasks_named iosSimulatorArm64Test)
-          DEVICE=$(tasks_named compileKotlinIosArm64)
-          echo "tests=$TESTS" >> "$GITHUB_OUTPUT"
-          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
-          if [ -z "$TESTS" ]; then
-            echo "::notice title=No iOS tests::No module declares iosSimulatorArm64, so there was nothing to test."
-            echo "No module declares the \`iosSimulatorArm64\` target yet, so **no iOS test has run**." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -z "$DEVICE" ]; then
-            echo "::notice title=Nothing for the iPhone::No module declares iosArm64, so there was nothing to compile."
-            echo "No module declares the \`iosArm64\` target yet, so **nothing was compiled for the iPhone**." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          ./gradlew --quiet tasks --all | python3 ios/ci/check_tests.py targets >> "$GITHUB_OUTPUT"
 
-      - name: Run the iOS tests
-        if: steps.targets.outputs.tests != ''
+      - name: Test Kotlin on the simulator and compile for iPhone
+        id: kotlin
         env:
           TESTS: ${{ steps.targets.outputs.tests }}
-        run: ./gradlew $TESTS --continue
-
-      # Also after a failure, which is when the count matters most.
-      - name: Count the iOS tests
-        if: ${{ !cancelled() && steps.targets.outputs.tests != '' }}
-        env:
-          TESTS: ${{ steps.targets.outputs.tests }}
-        run: python3 .github/scripts/count_ios_tests.py $TESTS
-
-      # The simulator is not the iPhone: its target can compile while this one does not.
-      - name: Compile for the iPhone
-        if: ${{ !cancelled() && steps.targets.outputs.device != '' }}
-        env:
           DEVICE: ${{ steps.targets.outputs.device }}
         run: |
-          ./gradlew $DEVICE --continue
-          echo "Compiled for the iPhone: \`$DEVICE\`" >> "$GITHUB_STEP_SUMMARY"
+          read -ra tests <<< "$TESTS"
+          read -ra device <<< "$DEVICE"
+          ./gradlew --continue "${tests[@]}" "${device[@]}"
+          echo "Compiled for the iPhone: $DEVICE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Count Kotlin tests even on failure
+        if: ${{ !cancelled() && steps.kotlin.outcome != 'skipped' && steps.targets.outcome == 'success' }}
+        env:
+          TESTS: ${{ steps.targets.outputs.tests }}
+        run: |
+          read -ra tests <<< "$TESTS"
+          python3 .github/scripts/count_ios_tests.py "${tests[@]}"
+          python3 ios/ci/check_tests.py kotlin
+
+      - name: Install pinned XcodeGen for this job only
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+            -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          echo 'ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip -d generator
+          bin="$(find "$PWD/generator" -type f -name xcodegen -print)"
+          test -x "$bin"
+          "$bin" --version | grep -Fx "Version: 2.49.0"
+          dirname "$bin" >> "$GITHUB_PATH"
+
+      - name: Select an available iPhone simulator
+        run: |
+          set -euo pipefail
+          sim="$(xcrun simctl list devices available -j | python3 ios/ci/select_simulator.py)"
+          echo "SIMULATOR_UDID=$sim" >> "$GITHUB_ENV"
+
+      - name: Link frameworks, generate, test Swift and compile unsigned Release
+        run: |
+          set -euo pipefail
+          test ! -e ios/OpenSAB.xcodeproj
+          DERIVED_DATA="$(mktemp -d "$RUNNER_TEMP/DerivedData.XXXXXX")"
+          export DERIVED_DATA
+          ios/verify.sh "$SIMULATOR_UDID"
+          shopt -s nullglob
+          bundles=("$DERIVED_DATA"/Logs/Test/*.xcresult)
+          if [[ ${#bundles[@]} != 1 ]]; then
+            echo "::error::Expected one fresh xcresult for the shared scheme"
+            exit 1
+          fi
+          xcrun xcresulttool get test-results tests --path "${bundles[0]}" | python3 ios/ci/check_tests.py swift
+
+      - name: Compile the opt-in stationary project without signing or launching
+        run: |
+          test ! -e ios/OpenSABStationary.xcodeproj
+          ios/verify-stationary.sh
+
+      - name: Record cancellation separately if the runner is still available
+        if: ${{ cancelled() }}
+        run: echo "Cancelled. No complete verification result." >> "$GITHUB_STEP_SUMMARY"
