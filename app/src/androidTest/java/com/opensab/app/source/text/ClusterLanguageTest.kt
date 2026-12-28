@@ -61,9 +61,17 @@ class ClusterLanguageTest {
 
     /** The system hands the new configuration to the process a moment later. */
     private fun appIn(tag: String, weather: String) {
-        locales.applicationLocales = LocaleList.forLanguageTags(tag)
+        val requested = Locale.forLanguageTag(tag)
+        locales.applicationLocales = LocaleList(requested)
+        // The text alone cannot distinguish the device default en-US from an explicit en.
+        // Wait for the process and its resources before measuring cluster isolation.
         val deadline = SystemClock.uptimeMillis() + 5_000
-        while (inTheApp() != weather && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
+        while (SystemClock.uptimeMillis() < deadline &&
+            (Locale.getDefault() != requested || app.resources.configuration.locales[0] != requested ||
+                inTheApp() != weather)
+        ) SystemClock.sleep(50)
+        assertEquals(requested, Locale.getDefault())
+        assertEquals(requested, app.resources.configuration.locales[0])
         assertEquals(weather, inTheApp())
     }
 
