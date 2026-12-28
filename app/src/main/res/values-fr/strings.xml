@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name">OpenSAB</string>
     <string name="value_not_available">N/D</string>
 
     <string name="permission_grant_button">Accorder l\'autorisation</string>
@@ -1595,7 +1596,7 @@
     <string name="setup_ready">Tout est prêt pour rouler</string>
     <string name="setup_ready_text">Touche une ligne pour la modifier</string>
     <plurals name="setup_missing">
-        <item quantity="one">Il manque une chose</item>
+        <item quantity="one">Il manque %d chose</item>
         <item quantity="other">Il manque %d choses</item>
     </plurals>
     <string name="setup_missing_text">Sans ça, une partie ne marche pas</string>

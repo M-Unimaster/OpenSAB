@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">OpenSAB Debug</string>
+    <string name="debug_cluster_lab_title">Laboratorio hardware del cruscotto</string>
+    <string name="debug_cluster_lab_subtitle">Esegui i test del display e registra la risposta del cruscotto</string>
+
+    <!-- Garage notice -->
+    <string name="debug_lab_garage_notice_title">Test solo a moto ferma</string>
+    <string name="debug_lab_garage_notice_body">Tieni la moto ferma. Inizia il test con il motore spento e la batteria in buone condizioni. Al chiuso, salta il passaggio facoltativo di avviamento del motore. Il laboratorio prende il controllo del display del cruscotto fino alla fine del test. Puoi interromperlo in qualsiasi momento premendo STOP.</string>
+
+    <!-- Preflight checklist -->
+    <string name="debug_lab_preflight_title">Verifiche preliminari</string>
+    <string name="debug_lab_preflight_connected">Cruscotto connesso</string>
+    <string name="debug_lab_preflight_screen_granted">Controllo del display confermato dal cruscotto</string>
+    <string name="debug_lab_preflight_retry_idle">Nessuna richiesta di controllo del display in corso</string>
+    <string name="debug_lab_preflight_clean_state">Nessuna pagina, finestra a comparsa o interruzione attiva</string>
+    <string name="debug_lab_preflight_camera_permission">Accesso alla fotocamera consentito</string>
+    <string name="debug_lab_preflight_camera_ready">Fotocamera pronta</string>
+    <string name="debug_lab_preflight_storage">Cartella di destinazione scrivibile</string>
+    <string name="debug_lab_preflight_ok">Pronto</string>
+    <string name="debug_lab_preflight_blocked">Bloccato</string>
+
+    <!-- Profile selector -->
+    <string name="debug_lab_profile_title">Profilo</string>
+    <string name="debug_lab_profile_quick">Rapido</string>
+    <string name="debug_lab_profile_quick_detail">%1$d trasmissioni, circa %2$s</string>
+    <string name="debug_lab_profile_recommended">Consigliato</string>
+    <string name="debug_lab_profile_recommended_detail">%1$d trasmissioni, circa %2$s, catalogo completo delle icone</string>
+
+    <!-- Opt-in extensions -->
+    <string name="debug_lab_extensions_title">Estensioni facoltative</string>
+    <string name="debug_lab_extensions_hint">Disattivate per impostazione predefinita. Ogni estensione aggiunge trasmissioni al test.</string>
+    <string name="debug_lab_ext_animation">Animazione autonoma</string>
+    <string name="debug_lab_ext_limits_over">Testi oltre i limiti nominali</string>
+    <string name="debug_lab_ext_indicators_reserved">Bit riservati degli indicatori</string>
+    <string name="debug_lab_ext_atlas_unknown">Catalogo delle icone senza nome</string>
+    <string name="debug_lab_ext_colors_unassigned">Indici di colore non assegnati</string>
+    <string name="debug_lab_ext_actions_sample">Campione di azioni fuori catalogo</string>
+    <string name="debug_lab_ext_cost">%1$d trasmissioni, circa %2$s</string>
+
+    <!-- Cadence -->
+    <string name="debug_lab_cadence_title">Intervallo tra le trasmissioni</string>
+    <string name="debug_lab_cadence_option">%1$d ms</string>
+
+    <!-- Camera -->
+    <string name="debug_lab_camera_title">Fotocamera</string>
+    <string name="debug_lab_camera_preview_description">Anteprima del cruscotto con la fotocamera posteriore</string>
+    <string name="debug_lab_camera_focus_hint">Tocca il cruscotto nell\'anteprima per bloccare la messa a fuoco e l\'esposizione su di esso.</string>
+    <string name="debug_lab_camera_focus_locked">Messa a fuoco ed esposizione bloccate</string>
+    <string name="debug_lab_camera_focus_unlocked">Messa a fuoco non bloccata</string>
+    <string name="debug_lab_camera_exposure_label">Esposizione</string>
+    <string name="debug_lab_camera_exposure_value">%1$+.1f EV</string>
+    <string name="debug_lab_camera_exposure_unavailable">Questa fotocamera non supporta la compensazione dell\'esposizione.</string>
+    <string name="debug_lab_camera_unavailable">Nessuna fotocamera posteriore disponibile</string>
+
+    <!-- Buttons -->
+    <string name="debug_lab_button_start">AVVIA</string>
+    <string name="debug_lab_button_stop">STOP</string>
+    <string name="debug_lab_button_request_screen">RICHIEDI DISPLAY</string>
+    <string name="debug_lab_button_share_summary">CONDIVIDI RIEPILOGO</string>
+    <string name="debug_lab_button_close">CHIUDI</string>
+    <string name="debug_lab_button_grant_camera">CONSENTI USO FOTOCAMERA</string>
+
+    <!-- Status badges -->
+    <string name="debug_lab_status_idle">Inattivo</string>
+    <string name="debug_lab_status_preparing">Preparazione</string>
+    <string name="debug_lab_status_recording">Registrazione</string>
+    <string name="debug_lab_status_running">In corso</string>
+    <string name="debug_lab_status_finalizing">Chiusura del video</string>
+    <string name="debug_lab_status_completed">Completato</string>
+    <string name="debug_lab_status_aborted">Interrotto</string>
+    <string name="debug_lab_status_failed">Non riuscito</string>
+    <string name="debug_lab_status_progress">%1$d trasmissioni su %2$d</string>
+    <string name="debug_lab_status_elapsed">Tempo trascorso: %1$s</string>
+    <string name="debug_lab_status_suite">Serie di test: %1$s</string>
+
+    <!-- Run feedback -->
+    <string name="debug_lab_back_blocked">È in corso un test. Premi prima STOP per terminarlo.</string>
+    <string name="debug_lab_abort_connection_lost">Test interrotto. Si è persa la connessione al cruscotto.</string>
+    <string name="debug_lab_abort_interruption">Test interrotto. Un avviso prioritario ha preso il controllo del display del cruscotto.</string>
+    <string name="debug_lab_abort_cluster_mode">Test interrotto. Il cruscotto è uscito dalla modalità di proiezione.</string>
+    <string name="debug_lab_abort_video">Test interrotto. La registrazione video si è arrestata in modo imprevisto.</string>
+    <string name="debug_lab_abort_user">Test arrestato.</string>
+    <string name="debug_lab_summary_title">Riepilogo del test</string>
+    <string name="debug_lab_summary_output">Salvato in %1$s</string>
+    <string name="debug_lab_share_chooser_title">Condividi il riepilogo del test</string>
+    <string name="debug_lab_share_failed">Impossibile preparare l\'archivio del riepilogo.</string>
+    <string name="debug_lab_ext_passive">Acquisizione GATT passiva</string>
+    <string name="debug_lab_ext_overlay">Passaggio guidato del controllo del display con avviso del cruscotto</string>
+    <string name="debug_lab_standalone">Test indipendente</string>
+    <string name="debug_lab_overlay_stationary">Esegui questa operazione a moto ferma</string>
+    <string name="debug_lab_overlay_resume">Continua dopo la riconnessione</string>
+    <string name="debug_lab_overlay_oil">Accendi il quadro a motore spento. Conferma che l\'avviso dell\'olio sia visibile.</string>
+    <string name="debug_lab_overlay_dismiss">Chiudi l\'avviso dell\'olio con il comando al manubrio.</string>
+    <string name="debug_lab_overlay_engine">Non avviare mai il motore al chiuso. Solo all’aperto, avvia il motore senza togliere il contatto.</string>
+    <string name="debug_lab_overlay_right">Tieni premuto verso destra il comando al manubrio per 2–3 secondi.</string>
+    <string name="debug_lab_overlay_request">Conferma che l\'avviso sia scomparso per richiedere di nuovo il controllo del display.</string>
+    <string name="debug_lab_overlay_done">Fatto</string>
+    <string name="debug_lab_overlay_skip">Salta</string>
+    <string name="debug_lab_preflight_retry_active">Attendi qualche secondo dopo la connessione.</string>
+</resources>

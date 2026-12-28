@@ -49,7 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +62,6 @@ import com.opensab.app.ui.common.signalGreen
 import com.opensab.domain.update.AppReleaseInfo
 import com.opensab.domain.update.AppUpdateError
 import com.opensab.domain.update.AppUpdateState
-import java.util.Locale
 
 /**
  * Modal bottom sheet presenting release notes, version transition (`vCurrent -> vNew`), APK size,
@@ -387,7 +386,7 @@ internal fun AppUpdateSheetContent(
 @Composable
 private fun ReleaseNotesCard(release: AppReleaseInfo) {
     val uriHandler = LocalUriHandler.current
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val blocks = remember(release.releaseNotes, locale) { parseReleaseNotesBlocks(release.releaseNotes, locale) }
 
     OpenSabCard {

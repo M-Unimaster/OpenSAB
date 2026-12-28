@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">OpenSAB Debug</string>
+    <string name="debug_cluster_lab_title">Hardwarelabor für das Cockpit</string>
+    <string name="debug_cluster_lab_subtitle">Displaytests durchführen und die Reaktion des Cockpits aufzeichnen</string>
+
+    <!-- Garage notice -->
+    <string name="debug_lab_garage_notice_title">Nur im Stand testen</string>
+    <string name="debug_lab_garage_notice_body">Das Motorrad muss stehen. Zu Beginn muss der Motor aus und die Batterie in gutem Zustand sein. Überspringe den optionalen Motorstart in geschlossenen Räumen. Das Labor übernimmt die Cockpitanzeige bis zum Ende des Tests. Mit STOPP kannst du den Test jederzeit beenden.</string>
+
+    <!-- Preflight checklist -->
+    <string name="debug_lab_preflight_title">Prüfungen vor dem Start</string>
+    <string name="debug_lab_preflight_connected">Cockpit verbunden</string>
+    <string name="debug_lab_preflight_screen_granted">Anzeigefreigabe vom Cockpit bestätigt</string>
+    <string name="debug_lab_preflight_retry_idle">Keine offene Anfrage zur Anzeigefreigabe</string>
+    <string name="debug_lab_preflight_clean_state">Keine Seite, kein Pop-up und keine Unterbrechung aktiv</string>
+    <string name="debug_lab_preflight_camera_permission">Kamerazugriff erlaubt</string>
+    <string name="debug_lab_preflight_camera_ready">Kamera bereit</string>
+    <string name="debug_lab_preflight_storage">Schreibzugriff auf Ausgabeordner möglich</string>
+    <string name="debug_lab_preflight_ok">Bereit</string>
+    <string name="debug_lab_preflight_blocked">Blockiert</string>
+
+    <!-- Profile selector -->
+    <string name="debug_lab_profile_title">Profil</string>
+    <string name="debug_lab_profile_quick">Schnell</string>
+    <string name="debug_lab_profile_quick_detail">%1$d Übertragungen, etwa %2$s</string>
+    <string name="debug_lab_profile_recommended">Empfohlen</string>
+    <string name="debug_lab_profile_recommended_detail">%1$d Übertragungen, etwa %2$s, vollständiger Symbolkatalog</string>
+
+    <!-- Opt-in extensions -->
+    <string name="debug_lab_extensions_title">Optionale Erweiterungen</string>
+    <string name="debug_lab_extensions_hint">Standardmäßig ausgeschaltet. Jede Erweiterung erhöht die Zahl der Übertragungen pro Testlauf.</string>
+    <string name="debug_lab_ext_animation">Eigenständige Animation</string>
+    <string name="debug_lab_ext_limits_over">Texte über der vorgesehenen Maximallänge</string>
+    <string name="debug_lab_ext_indicators_reserved">Reservierte Bits für Anzeigen</string>
+    <string name="debug_lab_ext_atlas_unknown">Katalog unbenannter Symbole</string>
+    <string name="debug_lab_ext_colors_unassigned">Nicht zugewiesene Farbindizes</string>
+    <string name="debug_lab_ext_actions_sample">Stichprobe von Aktionen außerhalb des Katalogs</string>
+    <string name="debug_lab_ext_cost">%1$d Übertragungen, etwa %2$s</string>
+
+    <!-- Cadence -->
+    <string name="debug_lab_cadence_title">Abstand zwischen Übertragungen</string>
+    <string name="debug_lab_cadence_option">%1$d ms</string>
+
+    <!-- Camera -->
+    <string name="debug_lab_camera_title">Kamera</string>
+    <string name="debug_lab_camera_preview_description">Vorschau des Cockpits mit der Rückkamera</string>
+    <string name="debug_lab_camera_focus_hint">Tippe in der Vorschau auf das Cockpit, um Fokus und Belichtung darauf zu fixieren.</string>
+    <string name="debug_lab_camera_focus_locked">Fokus und Belichtung fixiert</string>
+    <string name="debug_lab_camera_focus_unlocked">Fokus nicht fixiert</string>
+    <string name="debug_lab_camera_exposure_label">Belichtung</string>
+    <string name="debug_lab_camera_exposure_value">%1$+.1f EV</string>
+    <string name="debug_lab_camera_exposure_unavailable">Diese Kamera unterstützt keine Belichtungskorrektur.</string>
+    <string name="debug_lab_camera_unavailable">Keine Rückkamera verfügbar</string>
+
+    <!-- Buttons -->
+    <string name="debug_lab_button_start">START</string>
+    <string name="debug_lab_button_stop">STOPP</string>
+    <string name="debug_lab_button_request_screen">ANZEIGE ANFORDERN</string>
+    <string name="debug_lab_button_share_summary">ZUSAMMENFASSUNG TEILEN</string>
+    <string name="debug_lab_button_close">SCHLIESSEN</string>
+    <string name="debug_lab_button_grant_camera">KAMERAZUGRIFF ERLAUBEN</string>
+
+    <!-- Status badges -->
+    <string name="debug_lab_status_idle">Inaktiv</string>
+    <string name="debug_lab_status_preparing">Vorbereitung</string>
+    <string name="debug_lab_status_recording">Aufnahme</string>
+    <string name="debug_lab_status_running">Läuft</string>
+    <string name="debug_lab_status_finalizing">Video wird abgeschlossen</string>
+    <string name="debug_lab_status_completed">Abgeschlossen</string>
+    <string name="debug_lab_status_aborted">Abgebrochen</string>
+    <string name="debug_lab_status_failed">Fehlgeschlagen</string>
+    <string name="debug_lab_status_progress">%1$d von %2$d Übertragungen</string>
+    <string name="debug_lab_status_elapsed">Verstrichene Zeit: %1$s</string>
+    <string name="debug_lab_status_suite">Testreihe: %1$s</string>
+
+    <!-- Run feedback -->
+    <string name="debug_lab_back_blocked">Ein Test läuft. Drücke zuerst STOPP, um ihn zu beenden.</string>
+    <string name="debug_lab_abort_connection_lost">Test abgebrochen. Die Verbindung zum Cockpit wurde unterbrochen.</string>
+    <string name="debug_lab_abort_interruption">Test abgebrochen. Eine vorrangige Warnung hat die Cockpitanzeige übernommen.</string>
+    <string name="debug_lab_abort_cluster_mode">Test abgebrochen. Das Cockpit hat den Projektionsmodus verlassen.</string>
+    <string name="debug_lab_abort_video">Test abgebrochen. Die Videoaufnahme wurde unerwartet beendet.</string>
+    <string name="debug_lab_abort_user">Test gestoppt.</string>
+    <string name="debug_lab_summary_title">Testzusammenfassung</string>
+    <string name="debug_lab_summary_output">Gespeichert in %1$s</string>
+    <string name="debug_lab_share_chooser_title">Testzusammenfassung teilen</string>
+    <string name="debug_lab_share_failed">Das Archiv mit der Zusammenfassung konnte nicht erstellt werden.</string>
+    <string name="debug_lab_ext_passive">Passive GATT-Aufzeichnung</string>
+    <string name="debug_lab_ext_overlay">Geführte Anzeigeübergabe bei Cockpitwarnung</string>
+    <string name="debug_lab_standalone">Eigenständiger Testlauf</string>
+    <string name="debug_lab_overlay_stationary">Nur im Stand durchführen</string>
+    <string name="debug_lab_overlay_resume">Nach Wiederverbindung fortfahren</string>
+    <string name="debug_lab_overlay_oil">Schalte bei ausgeschaltetem Motor die Zündung ein. Bestätige, dass die Ölwarnung sichtbar ist.</string>
+    <string name="debug_lab_overlay_dismiss">Blende die Ölwarnung mit der Lenkerbedienung aus.</string>
+    <string name="debug_lab_overlay_engine">Starte den Motor niemals in geschlossenen Räumen. Nur im Freien starten und dabei die Zündung eingeschaltet lassen.</string>
+    <string name="debug_lab_overlay_right">Halte das Steuerkreuz am Lenker 2–3 Sekunden nach rechts gedrückt.</string>
+    <string name="debug_lab_overlay_request">Bestätige, dass die Warnung ausgeblendet ist, um die Anzeige erneut anzufordern.</string>
+    <string name="debug_lab_overlay_done">Fertig</string>
+    <string name="debug_lab_overlay_skip">Überspringen</string>
+    <string name="debug_lab_preflight_retry_active">Warte nach dem Verbinden einige Sekunden.</string>
+</resources>

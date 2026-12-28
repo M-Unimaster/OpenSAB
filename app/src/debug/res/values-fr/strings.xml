@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">OpenSAB Debug</string>
+    <string name="debug_cluster_lab_title">Labo matériel du tableau de bord</string>
+    <string name="debug_cluster_lab_subtitle">Teste l\'affichage et enregistre la réponse du tableau de bord</string>
+
+    <!-- Garage notice -->
+    <string name="debug_lab_garage_notice_title">Essais uniquement à l’arrêt</string>
+    <string name="debug_lab_garage_notice_body">Garde la moto à l’arrêt. Commence le test moteur coupé, avec la batterie en bon état. En intérieur, passe l’étape facultative de démarrage du moteur. Le labo prend le contrôle de l\'écran du tableau de bord jusqu\'à la fin du test. Tu peux reprendre la main à tout moment en appuyant sur ARRÊTER.</string>
+
+    <!-- Preflight checklist -->
+    <string name="debug_lab_preflight_title">Vérifications préalables</string>
+    <string name="debug_lab_preflight_connected">Tableau de bord connecté</string>
+    <string name="debug_lab_preflight_screen_granted">Écran confirmé par le tableau de bord</string>
+    <string name="debug_lab_preflight_retry_idle">Aucune demande d\'écran en cours</string>
+    <string name="debug_lab_preflight_clean_state">Aucune page, fenêtre contextuelle ou interruption active</string>
+    <string name="debug_lab_preflight_camera_permission">Accès à la caméra autorisé</string>
+    <string name="debug_lab_preflight_camera_ready">Caméra prête</string>
+    <string name="debug_lab_preflight_storage">Écriture possible dans le dossier de destination</string>
+    <string name="debug_lab_preflight_ok">Prêt</string>
+    <string name="debug_lab_preflight_blocked">Bloqué</string>
+
+    <!-- Profile selector -->
+    <string name="debug_lab_profile_title">Profil</string>
+    <string name="debug_lab_profile_quick">Rapide</string>
+    <string name="debug_lab_profile_quick_detail">%1$d transmissions, environ %2$s</string>
+    <string name="debug_lab_profile_recommended">Recommandé</string>
+    <string name="debug_lab_profile_recommended_detail">%1$d transmissions, environ %2$s, catalogue complet des icônes</string>
+
+    <!-- Opt-in extensions -->
+    <string name="debug_lab_extensions_title">Extensions facultatives</string>
+    <string name="debug_lab_extensions_hint">Désactivées par défaut. Chacune ajoute des transmissions au test.</string>
+    <string name="debug_lab_ext_animation">Animation autonome</string>
+    <string name="debug_lab_ext_limits_over">Texte dépassant les limites nominales</string>
+    <string name="debug_lab_ext_indicators_reserved">Bits réservés des indicateurs</string>
+    <string name="debug_lab_ext_atlas_unknown">Catalogue des icônes sans nom</string>
+    <string name="debug_lab_ext_colors_unassigned">Indices de couleur non attribués</string>
+    <string name="debug_lab_ext_actions_sample">Échantillon d\'actions hors catalogue</string>
+    <string name="debug_lab_ext_cost">%1$d transmissions, environ %2$s</string>
+
+    <!-- Cadence -->
+    <string name="debug_lab_cadence_title">Intervalle entre les transmissions</string>
+    <string name="debug_lab_cadence_option">%1$d ms</string>
+
+    <!-- Camera -->
+    <string name="debug_lab_camera_title">Caméra</string>
+    <string name="debug_lab_camera_preview_description">Aperçu du tableau de bord filmé par la caméra arrière</string>
+    <string name="debug_lab_camera_focus_hint">Touche le tableau de bord pour y verrouiller la mise au point et l\'exposition</string>
+    <string name="debug_lab_camera_focus_locked">Mise au point et exposition verrouillées</string>
+    <string name="debug_lab_camera_focus_unlocked">Mise au point non verrouillée</string>
+    <string name="debug_lab_camera_exposure_label">Exposition</string>
+    <string name="debug_lab_camera_exposure_value">%1$+.1f EV</string>
+    <string name="debug_lab_camera_exposure_unavailable">La correction d\'exposition n\'est pas disponible sur cette caméra</string>
+    <string name="debug_lab_camera_unavailable">Aucune caméra arrière disponible</string>
+
+    <!-- Buttons -->
+    <string name="debug_lab_button_start">DÉMARRER</string>
+    <string name="debug_lab_button_stop">ARRÊTER</string>
+    <string name="debug_lab_button_request_screen">DEMANDER L\'ÉCRAN</string>
+    <string name="debug_lab_button_share_summary">PARTAGER LE RÉSUMÉ</string>
+    <string name="debug_lab_button_close">FERMER</string>
+    <string name="debug_lab_button_grant_camera">AUTORISER LA CAMÉRA</string>
+
+    <!-- Status badges -->
+    <string name="debug_lab_status_idle">En attente</string>
+    <string name="debug_lab_status_preparing">Préparation</string>
+    <string name="debug_lab_status_recording">Enregistrement</string>
+    <string name="debug_lab_status_running">Test en cours</string>
+    <string name="debug_lab_status_finalizing">Finalisation de la vidéo</string>
+    <string name="debug_lab_status_completed">Terminé</string>
+    <string name="debug_lab_status_aborted">Interrompu</string>
+    <string name="debug_lab_status_failed">Échec</string>
+    <string name="debug_lab_status_progress">%1$d transmissions sur %2$d</string>
+    <string name="debug_lab_status_elapsed">Temps écoulé : %1$s</string>
+    <string name="debug_lab_status_suite">Série de tests : %1$s</string>
+
+    <!-- Run feedback -->
+    <string name="debug_lab_back_blocked">Un test est en cours. Appuie d\'abord sur ARRÊTER pour y mettre fin.</string>
+    <string name="debug_lab_abort_connection_lost">Test interrompu : la connexion au tableau de bord a été perdue.</string>
+    <string name="debug_lab_abort_interruption">Test interrompu : une alerte prioritaire a pris le contrôle du tableau de bord.</string>
+    <string name="debug_lab_abort_cluster_mode">Test interrompu : le tableau de bord a quitté le mode projection.</string>
+    <string name="debug_lab_abort_video">Test interrompu : l\'enregistrement vidéo s\'est arrêté de façon inattendue.</string>
+    <string name="debug_lab_abort_user">Test arrêté.</string>
+    <string name="debug_lab_summary_title">Résumé du test</string>
+    <string name="debug_lab_summary_output">Enregistré dans %1$s</string>
+    <string name="debug_lab_share_chooser_title">Partager le résumé du test</string>
+    <string name="debug_lab_share_failed">Impossible de préparer l\'archive du résumé.</string>
+    <string name="debug_lab_ext_passive">Capture GATT passive</string>
+    <string name="debug_lab_ext_overlay">Reprise guidée de l\'écran après une alerte du tableau de bord</string>
+    <string name="debug_lab_standalone">Test indépendant</string>
+    <string name="debug_lab_overlay_stationary">Effectue cette opération à l\'arrêt</string>
+    <string name="debug_lab_overlay_resume">Continuer après la reconnexion</string>
+    <string name="debug_lab_overlay_oil">Mets le contact sans démarrer le moteur. Vérifie que l\'avertissement d\'huile est visible.</string>
+    <string name="debug_lab_overlay_dismiss">Efface l\'avertissement d\'huile avec la commande au guidon.</string>
+    <string name="debug_lab_overlay_engine">Ne démarre jamais le moteur dans un espace fermé. Uniquement en plein air, démarre le moteur sans couper le contact.</string>
+    <string name="debug_lab_overlay_right">Au guidon, maintiens la droite enfoncée pendant 2 à 3 secondes.</string>
+    <string name="debug_lab_overlay_request">Confirme que l\'avertissement a disparu pour redemander l\'écran.</string>
+    <string name="debug_lab_overlay_done">Terminé</string>
+    <string name="debug_lab_overlay_skip">Passer</string>
+    <string name="debug_lab_preflight_retry_active">Attends quelques secondes après la connexion</string>
+</resources>

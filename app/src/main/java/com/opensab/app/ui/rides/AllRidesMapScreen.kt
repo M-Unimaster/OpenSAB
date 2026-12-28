@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,7 +77,7 @@ fun AllRidesMapScreen(
     onOpenRide: ((String) -> Unit)? = null,
     onPickLayer: ((RideMapLayer) -> Unit)? = null,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val haptic = LocalHapticFeedback.current
     val entries = remember(rides) { AllRidesMapPicker.decode(rides) }
     var selected by remember { mutableStateOf<RideDocument?>(null) }

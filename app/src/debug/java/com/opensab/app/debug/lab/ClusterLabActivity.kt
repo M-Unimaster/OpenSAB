@@ -75,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -469,10 +470,11 @@ private fun OverlayPrompt(step: LabOverlayStep?, onAnswer: (LabOverlayStep, LabS
         })
     }
     val stationary = stringResource(R.string.debug_lab_overlay_stationary)
-    LaunchedEffect(message, voiceReady) {
+    val locale = LocalLocale.current.platformLocale
+    LaunchedEffect(message, voiceReady, locale) {
         voice?.stop()
         if (voiceReady && message != null) {
-            voice?.language = context.resources.configuration.locales[0]
+            voice?.language = locale
             val prompt = if (step == LabOverlayStep.OIL_WARNING) "$stationary. $message" else message
             voice?.speak(prompt, TextToSpeech.QUEUE_FLUSH, null, step.name)
         }

@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">OpenSAB Debug</string>
+    <string name="debug_cluster_lab_title">Laboratório de hardware do painel</string>
+    <string name="debug_cluster_lab_subtitle">Testa a apresentação no ecrã e regista a resposta do painel</string>
+
+    <!-- Garage notice -->
+    <string name="debug_lab_garage_notice_title">Testes apenas com a mota parada</string>
+    <string name="debug_lab_garage_notice_body">Mantém a mota parada. Começa o teste com o motor desligado e a bateria em bom estado. Em espaços fechados, salta o passo opcional de ligar o motor. O laboratório assume o controlo do ecrã do painel até ao fim do teste. Podes retomar o controlo a qualquer momento ao premir PARAR.</string>
+
+    <!-- Preflight checklist -->
+    <string name="debug_lab_preflight_title">Verificações iniciais</string>
+    <string name="debug_lab_preflight_connected">Painel ligado</string>
+    <string name="debug_lab_preflight_screen_granted">Ecrã confirmado pelo painel</string>
+    <string name="debug_lab_preflight_retry_idle">Nenhum pedido de ecrã em curso</string>
+    <string name="debug_lab_preflight_clean_state">Nenhuma página, janela de aviso ou interrupção ativa</string>
+    <string name="debug_lab_preflight_camera_permission">Acesso à câmara autorizado</string>
+    <string name="debug_lab_preflight_camera_ready">Câmara pronta</string>
+    <string name="debug_lab_preflight_storage">É possível escrever na pasta de destino</string>
+    <string name="debug_lab_preflight_ok">Pronto</string>
+    <string name="debug_lab_preflight_blocked">Bloqueado</string>
+
+    <!-- Profile selector -->
+    <string name="debug_lab_profile_title">Perfil</string>
+    <string name="debug_lab_profile_quick">Rápido</string>
+    <string name="debug_lab_profile_quick_detail">%1$d transmissões, cerca de %2$s</string>
+    <string name="debug_lab_profile_recommended">Recomendado</string>
+    <string name="debug_lab_profile_recommended_detail">%1$d transmissões, cerca de %2$s, catálogo completo de ícones</string>
+
+    <!-- Opt-in extensions -->
+    <string name="debug_lab_extensions_title">Extensões opcionais</string>
+    <string name="debug_lab_extensions_hint">Desativadas por predefinição. Cada uma acrescenta transmissões ao teste.</string>
+    <string name="debug_lab_ext_animation">Animação autónoma</string>
+    <string name="debug_lab_ext_limits_over">Texto acima dos limites nominais</string>
+    <string name="debug_lab_ext_indicators_reserved">Bits reservados dos indicadores</string>
+    <string name="debug_lab_ext_atlas_unknown">Catálogo de ícones sem nome</string>
+    <string name="debug_lab_ext_colors_unassigned">Índices de cor não atribuídos</string>
+    <string name="debug_lab_ext_actions_sample">Amostra de ações fora do catálogo</string>
+    <string name="debug_lab_ext_cost">%1$d transmissões, cerca de %2$s</string>
+
+    <!-- Cadence -->
+    <string name="debug_lab_cadence_title">Intervalo entre transmissões</string>
+    <string name="debug_lab_cadence_option">%1$d ms</string>
+
+    <!-- Camera -->
+    <string name="debug_lab_camera_title">Câmara</string>
+    <string name="debug_lab_camera_preview_description">Pré-visualização do painel pela câmara traseira</string>
+    <string name="debug_lab_camera_focus_hint">Toca no painel para fixar a focagem e a exposição nessa zona</string>
+    <string name="debug_lab_camera_focus_locked">Focagem e exposição fixas</string>
+    <string name="debug_lab_camera_focus_unlocked">Focagem não fixada</string>
+    <string name="debug_lab_camera_exposure_label">Exposição</string>
+    <string name="debug_lab_camera_exposure_value">%1$+.1f EV</string>
+    <string name="debug_lab_camera_exposure_unavailable">A compensação da exposição não está disponível nesta câmara</string>
+    <string name="debug_lab_camera_unavailable">Nenhuma câmara traseira disponível</string>
+
+    <!-- Buttons -->
+    <string name="debug_lab_button_start">INICIAR</string>
+    <string name="debug_lab_button_stop">PARAR</string>
+    <string name="debug_lab_button_request_screen">PEDIR ECRÃ</string>
+    <string name="debug_lab_button_share_summary">PARTILHAR RESUMO</string>
+    <string name="debug_lab_button_close">FECHAR</string>
+    <string name="debug_lab_button_grant_camera">PERMITIR ACESSO À CÂMARA</string>
+
+    <!-- Status badges -->
+    <string name="debug_lab_status_idle">Em espera</string>
+    <string name="debug_lab_status_preparing">A preparar</string>
+    <string name="debug_lab_status_recording">A gravar</string>
+    <string name="debug_lab_status_running">Teste em curso</string>
+    <string name="debug_lab_status_finalizing">A finalizar o vídeo</string>
+    <string name="debug_lab_status_completed">Concluído</string>
+    <string name="debug_lab_status_aborted">Interrompido</string>
+    <string name="debug_lab_status_failed">Falhou</string>
+    <string name="debug_lab_status_progress">%1$d de %2$d transmissões</string>
+    <string name="debug_lab_status_elapsed">Tempo decorrido: %1$s</string>
+    <string name="debug_lab_status_suite">Conjunto de testes: %1$s</string>
+
+    <!-- Run feedback -->
+    <string name="debug_lab_back_blocked">Está um teste em curso. Prime PARAR para o terminares antes de sair.</string>
+    <string name="debug_lab_abort_connection_lost">Teste interrompido: perdeu-se a ligação ao painel.</string>
+    <string name="debug_lab_abort_interruption">Teste interrompido: um alerta prioritário assumiu o controlo do painel.</string>
+    <string name="debug_lab_abort_cluster_mode">Teste interrompido: o painel saiu do modo de projeção.</string>
+    <string name="debug_lab_abort_video">Teste interrompido: a gravação de vídeo parou inesperadamente.</string>
+    <string name="debug_lab_abort_user">Teste parado.</string>
+    <string name="debug_lab_summary_title">Resumo do teste</string>
+    <string name="debug_lab_summary_output">Guardado em %1$s</string>
+    <string name="debug_lab_share_chooser_title">Partilhar o resumo do teste</string>
+    <string name="debug_lab_share_failed">Não foi possível preparar o ficheiro comprimido do resumo.</string>
+    <string name="debug_lab_ext_passive">Captura GATT passiva</string>
+    <string name="debug_lab_ext_overlay">Retoma guiada do ecrã após um aviso do painel</string>
+    <string name="debug_lab_standalone">Teste independente</string>
+    <string name="debug_lab_overlay_stationary">Faz isto com a mota parada</string>
+    <string name="debug_lab_overlay_resume">Continuar após restabelecer a ligação</string>
+    <string name="debug_lab_overlay_oil">Liga a ignição com o motor desligado. Confirma que o aviso do óleo está visível.</string>
+    <string name="debug_lab_overlay_dismiss">Dispensa o aviso do óleo com o comando do guiador.</string>
+    <string name="debug_lab_overlay_engine">Nunca ligues o motor num espaço fechado. Só ao ar livre, liga o motor sem desligar a ignição.</string>
+    <string name="debug_lab_overlay_right">Mantém premida a direita no guiador durante 2 a 3 segundos.</string>
+    <string name="debug_lab_overlay_request">Confirma que o aviso desapareceu para voltares a pedir o ecrã.</string>
+    <string name="debug_lab_overlay_done">Concluído</string>
+    <string name="debug_lab_overlay_skip">Saltar</string>
+    <string name="debug_lab_preflight_retry_active">Espera alguns segundos após a ligação</string>
+</resources>
