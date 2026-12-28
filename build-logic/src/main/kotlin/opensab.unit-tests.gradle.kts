@@ -1,5 +1,5 @@
 /**
- * `./gradlew unitTests` — the whole unit suite, seven modules, one command.
+ * `./gradlew unitTests` — the whole unit suite, eight modules, one command.
  *
  * **Owner: the root project.** [unitTestTasks] is a literal, hand-written list: a module added to
  * settings.gradle.kts without a line here runs in nobody's suite. [checkUnitTestCoverageOfModules]
@@ -8,6 +8,7 @@
  */
 val unitTestTasks: List<String> = listOf(
     ":logging:test",
+    ":ios:jvmTest",
     ":logging:journal:test",
     ":sab:protocol:test",
     ":sab:session:test",

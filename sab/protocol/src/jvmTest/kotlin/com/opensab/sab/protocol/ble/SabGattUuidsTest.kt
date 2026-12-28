@@ -2,8 +2,10 @@ package com.opensab.sab.protocol.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import java.util.UUID
+import kotlin.uuid.Uuid
 
 class SabGattUuidsTest {
 
@@ -55,5 +57,22 @@ class SabGattUuidsTest {
         assertEquals(UUID.fromString("32c7720d-440a-47a8-a866-a8b6bea9eeb6"), SabGattUuids.CHAR_DFU_FIRMWARE_VERSION)
         assertEquals(UUID.fromString("13561ecc-f5ed-4109-95c9-2040122b5810"), SabGattUuids.CHAR_DFU_CONTROL_POINT)
         assertEquals(UUID.fromString("ec2f22ba-a682-42af-b439-68fa72177719"), SabGattUuids.CHAR_DFU_PACKET)
+    }
+
+    @Test
+    fun additionalJvmConstantsMatchTheCommonCatalog() {
+        // Current Time and notifications
+        checkId(SabGattIds.SERVICE_CTS, SabGattUuids.SERVICE_CTS)
+        checkId(SabGattIds.CHAR_CTS_CURRENT_TIME, SabGattUuids.CHAR_CTS_CURRENT_TIME)
+        checkId(SabGattIds.CHAR_CTS_LOCAL_TIME_INFO, SabGattUuids.CHAR_CTS_LOCAL_TIME_INFO)
+        checkId(SabGattIds.DESCRIPTOR_CCCD, SabGattUuids.DESCRIPTOR_CCCD)
+        checkId(SabGattIds.CHAR_DATA_COMM_COMMAND, SabGattUuids.CHAR_DATA_COMM_COMMAND)
+        assertSame(SabGattUuids.CHAR_DATA_COMM_CONTROL_POINT, SabGattUuids.CHAR_DATA_COMM_COMMAND)
+        assertEquals(SabGattIds.TARGET_MTU, SabGattUuids.TARGET_MTU)
+        assertEquals(SabGattIds.OPERATION_TIMEOUT, SabGattUuids.OPERATION_TIMEOUT)
+    }
+
+    private fun checkId(shared: Uuid, jvm: UUID) {
+        assertEquals(shared.toString(), jvm.toString())
     }
 }

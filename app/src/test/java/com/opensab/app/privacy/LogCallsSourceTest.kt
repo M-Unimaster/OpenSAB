@@ -44,6 +44,8 @@ class LogCallsSourceTest {
     fun `the scan sees a leak`() {
         assertTrue(PERSONAL.containsMatchIn("Log.i(\"GATT to \${device.address}\")".withoutAliases()))
         assertTrue(PERSONAL.containsMatchIn("Log.i(\"for \$macAddress\")".withoutAliases()))
+        assertTrue(PERSONAL.containsMatchIn("Log.i(\"for \${link.peer.rawPeerId}\")"))
+        assertTrue(QUOTED_ADDRESS.containsMatchIn("error(\"for \${peer.rawPeerId}\")"))
         assertTrue(!PERSONAL.containsMatchIn("Log.i(\"for \${DeviceAlias.of(macAddress)}\")".withoutAliases()))
     }
 
@@ -68,13 +70,14 @@ class LogCallsSourceTest {
         val MODULES = listOf(
             "app/src/main", "cluster/src/main", "domain/src/main", "logging/src/commonMain", "logging/src/jvmMain", "logging/src/iosMain",
             "logging/journal/src/main", "sab/session/src/main",
+            "sab/session/src/commonMain", "sab/session/src/jvmMain", "sab/session/src/iosMain",
             "sab/protocol/src/commonMain", "sab/protocol/src/jvmMain", "sab/protocol/src/iosMain"
         )
         val LOG_CALL = Regex("""\b(?:(?:Log|Timber)\.(?:v|d|i|w|e|wtf|log)|warnUnknownCode)\(""")
         val EXCEPTION = Regex("""\b\w*(?:Exception|error)\(""")
         val ALIASED = Regex("""DeviceAlias\.of\([\w.?]*\)""")
         val PERSONAL = Regex(
-            """macAddress|deviceAddress|\.address\b|displayName|deviceName|productName|callerN|\.sender\b|\.body\b(?!\.length)|""" +
+            """rawPeerId|macAddress|deviceAddress|\.address\b|displayName|deviceName|productName|callerN|\.sender\b|\.body\b(?!\.length)|""" +
                 """\.heard\b|(?<!retry)\.number\b|[pP]hone(?:Number)?\)|\.title\b|streetName|locationName|[lL]atitude|[lL]ongitude|""" +
                 """\.url\b|\burl\b|[tT]oken\)|mediaId|MediaId|parentId|rootId|\bgates\)|\${'$'}\{?instruction\}?(?!\??\.maneuver)|[iI]nstruction(?:\.value)?\)"""
         )
@@ -82,6 +85,6 @@ class LogCallsSourceTest {
             """\.(?:message|localizedMessage)\b|stackTraceToString|""" +
                 """\${'$'}(?:e|t|cause|failure|error|exception|throwable)\b|\${'$'}\{(?:e|t|cause|failure|error|exception|throwable)\}"""
         )
-        val QUOTED_ADDRESS = Regex("""\${'$'}\{?[\w.]*(?:[aA]ddress|\burl)\b""")
+        val QUOTED_ADDRESS = Regex("""\${'$'}\{?[\w.]*(?:rawPeerId|[aA]ddress|\burl)\b""")
     }
 }

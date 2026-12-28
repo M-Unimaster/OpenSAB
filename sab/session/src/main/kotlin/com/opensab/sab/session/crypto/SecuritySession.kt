@@ -2,7 +2,7 @@ package com.opensab.sab.session.crypto
 
 import com.opensab.logging.DeviceAlias
 
-data class SecuritySession(
+actual data class SecuritySession(
     val macAddress: String,
     val aesKey: ByteArray,
     val isValidated: Boolean = true,
