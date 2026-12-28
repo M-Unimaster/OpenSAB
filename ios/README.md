@@ -150,3 +150,39 @@ motorcycle, separately verify permission denial, explicit selection, no writes
 during inspection, missing credential failure, stop and radio loss. Only with
 legitimate existing credentials check the A/B sequence and return to Honda.
 The simulator uses synthetic links and cannot verify any of those physical paths.
+
+## Continuous integration
+
+The iOS job in [ios.yml](../.github/workflows/ios.yml) uses one hosted arm64 Xcode 27
+runner and JDK 17. Gradle setup restores cached Gradle state. Only pushes to main
+can save it. A cache miss must still allow the job to complete. XcodeGen 2.49.0
+is downloaded and checked against its pinned SHA-256 for each job.
+
+The workflow discovers all Kotlin simulator tests and iPhone compile tasks, then
+runs both lists together with `--continue`. It requires both targets for logging,
+protocol, session and the iOS framework. The count summary runs even after Gradle
+fails. Both Swift bundles must run and pass. The offline client runs in the
+simulator. Both ordinary and stationary iPhone builds are unsigned, and CI never
+launches the stationary target. Android and the public guard remain separate.
+
+To replay the gates locally in Bash, start in a clean checkout with Xcode 27,
+a compatible simulator and XcodeGen 2.49.0. Select a dedicated test simulator
+instead of the automatic choice if you share a development machine.
+
+    set -eo pipefail
+    python3 -B -m unittest discover -s ios/ci -v
+    targets="$(./gradlew --quiet tasks --all | python3 ios/ci/check_tests.py targets)"
+    read -ra tests <<< "$(sed -n 's/^tests=//p' <<< "$targets")"
+    read -ra device <<< "$(sed -n 's/^device=//p' <<< "$targets")"
+    ./gradlew --continue "${tests[@]}" "${device[@]}"
+    python3 .github/scripts/count_ios_tests.py "${tests[@]}"
+    python3 ios/ci/check_tests.py kotlin
+    sim="$(xcrun simctl list devices available -j | python3 ios/ci/select_simulator.py)"
+    export DERIVED_DATA="$(mktemp -d)"
+    ios/verify.sh "$sim"
+    xcrun xcresulttool get test-results tests --path "$DERIVED_DATA"/Logs/Test/*.xcresult | python3 ios/ci/check_tests.py swift
+    ios/verify-stationary.sh
+
+Use fresh Derived Data per attempt. Missing targets, an empty required suite,
+ambiguous test results or missing Apple prerequisites fail the job. Cancellation
+supplies no evidence of a passing run.
