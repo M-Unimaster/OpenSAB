@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +78,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideStatsScreen(state: RideStatsUiState, backdrop: MapBackdrop, onIntent: (RideStatsUiIntent) -> Unit, modifier: Modifier = Modifier) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -189,7 +190,7 @@ fun RideStatsScreen(state: RideStatsUiState, backdrop: MapBackdrop, onIntent: (R
 
 @Composable
 private fun Bars(state: RideStatsUiState) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val accent = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val baseline = MaterialTheme.colorScheme.outlineVariant

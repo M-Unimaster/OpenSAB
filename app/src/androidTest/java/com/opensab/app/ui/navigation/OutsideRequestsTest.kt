@@ -19,8 +19,9 @@ class OutsideRequestsTest {
     fun aScreenAskedForLaterIsNotLeftUnderTheUpdateSheet() {
         val inbox = OutsideInbox()
         val sheet = mutableStateOf(false)
+        val connected = mutableStateOf(false)
         composeTestRule.setContent {
-            val navigator = rememberAppNavigator(AppRoute.Scan, mutableStateOf(false), exit = {})
+            val navigator = rememberAppNavigator(AppRoute.Scan, connected, exit = {})
             OutsideRequests(navigator, inbox, showUpdate = { sheet.value = true }, hideUpdate = { sheet.value = false }) {}
         }
 

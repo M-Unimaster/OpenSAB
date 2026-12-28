@@ -168,6 +168,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -214,7 +215,7 @@ fun RideDetailScreen(
     onOpenSettings: (() -> Unit)? = null,
     onOpenAiSettings: (() -> Unit)? = null,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     var menu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<DetailDialog?>(null) }
     var share by remember { mutableStateOf(false) }

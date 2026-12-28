@@ -73,8 +73,9 @@ class SosContactTypingTest {
 
     @Before
     fun open() {
+        val initialSettings = settings.saved.value
         composeTestRule.setContent {
-            val saved by settings.settingsFlow.collectAsState(settings.saved.value)
+            val saved by settings.settingsFlow.collectAsState(initialSettings)
             key(screen) {
                 Column {
                     SafetySection(

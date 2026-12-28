@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -105,7 +106,7 @@ private fun Pill(text: String, dot: Color, warning: Boolean, modifier: Modifier)
 /** "● Recording · 42.3 km · 1:12", or why it is not: outside the mirror card, which is only the cluster. */
 @Composable
 fun LiveRideChip(live: LiveRide, unit: RideDistanceUnit, nowMillis: Long, modifier: Modifier = Modifier) {
-    val text = LiveChipText.of(live, unit, nowMillis, Locale.getDefault())
+    val text = LiveChipText.of(live, unit, nowMillis, LocalLocale.current.platformLocale)
     val warning = text is LiveChipText.NeedsApp || text is LiveChipText.GnssOff
     Surface(
         modifier = modifier,

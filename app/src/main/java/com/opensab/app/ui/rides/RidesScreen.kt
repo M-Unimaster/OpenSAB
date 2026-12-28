@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -93,7 +94,7 @@ fun RidesScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     // The search lives behind the bar's icon; a query typed in keeps it open.
     var searching by rememberSaveable { mutableStateOf(false) }
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
 
     Scaffold(
         modifier = modifier,

@@ -40,8 +40,39 @@ class TranslationsTest {
 
     @Test
     fun everyLanguageHasEveryString() {
-        val missing = translations.flatMap { (dir, table) -> (base.keys - table.keys - BRAND).map { "$dir/$it" } }
+        val missing = translations.flatMap { (dir, table) -> (base.keys - table.keys).map { "$dir/$it" } }
         assertEquals(emptyList<String>(), missing.sorted())
+    }
+
+    @Test
+    fun debugOverlaysKeepTheLabPromptsAndDistinctAppNamesInEveryLanguage() {
+        val root = File(resDir(), "../../debug/res")
+        val english = table("values", root)
+        assertEquals("OpenSAB", base.getValue("app_name").texts.getValue("text"))
+        assertEquals("OpenSAB Debug", english.getValue("app_name").texts.getValue("text"))
+        for (dir in translations.keys) {
+            val strings = table(dir, root)
+            assertEquals(dir, english.keys, strings.keys)
+            assertEquals(dir, "OpenSAB", translations.getValue(dir).getValue("app_name").texts.getValue("text"))
+            assertEquals(dir, "OpenSAB Debug", strings.getValue("app_name").texts.getValue("text"))
+            for ((key, entry) in english) {
+                val translation = strings.getValue(key)
+                assertEquals("$dir/$key", entry.kind, translation.kind)
+                for ((part, original) in entry.texts) {
+                    val text = translation.texts.getValue(part)
+                    assertTrue("$dir/$key", text.isNotBlank())
+                    assertEquals("$dir/$key", placeholders(original), placeholders(text))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun frenchAndPortugueseSetupSingularIncludesTheCount() {
+        for (dir in listOf("values-fr", "values-pt")) {
+            val one = translations.getValue(dir).getValue("setup_missing").texts.getValue("one")
+            assertEquals(dir, listOf("%d"), placeholders(one))
+        }
     }
 
     /** These texts say what goes into a file that is not encrypted: no rider should have to guess them. */
@@ -210,8 +241,8 @@ class TranslationsTest {
             .filter { it.name.startsWith("values-") && File(it, "strings.xml").isFile }
             .map { it.name }
 
-    private fun table(dir: String): Map<String, Entry> =
-        elements(File(resDir(), "$dir/strings.xml")).associate { element ->
+    private fun table(dir: String, root: File = resDir()): Map<String, Entry> =
+        elements(File(root, "$dir/strings.xml")).associate { element ->
             val texts = when (element.tagName) {
                 "plurals" -> element.children().associate { it.getAttribute("quantity") to it.textContent }
                 "string-array" -> element.children().withIndex().associate { (index, item) -> "$index" to item.textContent }
@@ -232,8 +263,6 @@ class TranslationsTest {
     private companion object {
         const val WEATHER_PREFIX_BYTES = 7
 
-        /** The same in every language, and the debug build only renames it in `values/` and `values-es/`. */
-        const val BRAND = "app_name"
         const val QUICK_REPLIES = "default_quick_replies"
         const val QUICK_MESSAGES = "default_quick_messages"
         val PLACEHOLDER = Regex("""%(?:\d+\$)?[-+#0,(]*\d*(?:\.\d+)?[a-zA-Z%]""")
