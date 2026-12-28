@@ -45,6 +45,14 @@ from the repository root with:
 
     python3 -B -m unittest discover -s ios/ci -v
 
+## Offline menu preview
+
+Choose **Start simulation**, then **Show OpenSAB**. Use the up and down arrows
+to browse six demo entries. Open Navigation, return to Honda and show OpenSAB
+again to restore the same card. Stopping resets the next session to Weather.
+The empty inbox has no composer. All other cards are read-only samples.
+See [menu behaviour and tests](MENU-NEXT.md) for the shared preview contract.
+
 ## Apple discovery boundary
 
 AppleSABTransport is dormant in the default project. There is no Bluetooth
