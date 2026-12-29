@@ -893,6 +893,7 @@
     <string name="rides_delete_failed">No se ha podido borrar alguna ruta. Revisa el espacio libre del móvil.</string>
     <string name="rides_change_failed">No se han podido cambiar las rutas. Revisa el espacio libre del móvil.</string>
     <string name="rides_live_recording">Grabando · %1$s · %2$s</string>
+    <string name="rides_live_paused">En pausa · %1$s · %2$s</string>
     <string name="rides_live_waiting">Grabando · esperando al GPS</string>
     <string name="rides_live_needs_app">Abre la app una vez para grabar esta ruta</string>
     <string name="rides_detail_distance">Distancia</string>
@@ -973,6 +974,7 @@
     <string name="rides_channel_desc">Un aviso cada vez que se guarda una ruta</string>
     <string name="rides_saved_title">Ruta guardada</string>
     <string name="rides_chip_starting">Diario listo</string>
+    <string name="rides_chip_stopped">Ruta parada</string>
     <string name="rides_chip_off">Diario de rutas apagado</string>
     <string name="rides_chip_needs_precise">Las rutas necesitan ubicación precisa</string>
     <string name="rides_chip_allow">Permitir</string>
