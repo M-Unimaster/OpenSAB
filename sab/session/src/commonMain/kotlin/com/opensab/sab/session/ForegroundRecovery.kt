@@ -92,7 +92,7 @@ class ForegroundRecovery {
         return true
     }
 
-    private fun fresh(evidence: Ticket, nowNanos: Long) =
+    internal fun fresh(evidence: Ticket, nowNanos: Long) =
         nowNanos >= evidence.issued && nowNanos - evidence.issued < 30.seconds.inWholeNanoseconds
 
     private fun revoke() {

@@ -72,6 +72,8 @@ class SabSession(
     var isClosed: Boolean = false
         private set
 
+    // Written once by the serialized owner before dispatching any cleanup action.
+    private lateinit var closingReason: CloseReason
     private val actionLock = SessionLock()
     private val closeActions = mutableListOf<Pair<String, suspend () -> Unit>>()
 
@@ -101,6 +103,16 @@ class SabSession(
     }
 
     /**
+     * Like [onClose], with the winning reason from the controller. Register during setup,
+     * before teardown starts. Runs on the confined dispatcher after isClosed becomes true,
+     * before teardown finishes, with the same LIFO order, timeout and exception isolation.
+     * A link loss alone does not establish that the session was ever connected.
+     */
+    fun onCloseWithReason(name: String, action: suspend (CloseReason) -> Unit) {
+        onClose(name) { action(closingReason) }
+    }
+
+    /**
      * Registers [action] under [name] unless an action of that name is already registered: for a
      * cleanup asked for every time something is requested again, which must still run only once.
      */
@@ -121,6 +133,7 @@ class SabSession(
 
     internal suspend fun close(reason: CloseReason) {
         if (isClosed) return
+        closingReason = reason
         isClosed = true
 
         val actions = actionLock.guarded { closeActions.toList() }.asReversed()

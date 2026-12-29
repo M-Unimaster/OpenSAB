@@ -209,6 +209,91 @@ class SharedPipelineTest {
     }
 
     @Test
+    fun lossReopensOnceWithFreshAssignmentAndNoInheritedDisplayGrant() = runTest {
+        val host = ForegroundSessionHost()
+        host.foreground(true)
+        host.radio(true)
+        assertEquals(ForegroundSessionHost.Effect.OPEN, host.start())
+        repeat(2) { index ->
+            val generation = assertNotNull(host.owner)
+            val peer = Peer(false)
+            val controller = start(peer)
+            try {
+                peer.allowAssignment.complete(Unit)
+                runCurrent()
+                assertIs<SabSessionState.Connected>(controller.state.value)
+                host.established(generation)
+                val session = assertNotNull(links.current).session
+                session.onCloseWithReason("host") { host.closing(generation, it, 1L) }
+                assertEquals(27, peer.records)
+                assertEquals(ScreenGrant.NONE, input.screenGrant.value)
+                peer.modes.send(byteArrayOf(9))
+                runCurrent()
+                assertEquals(ScreenGrant.CONFIRMED, input.screenGrant.value)
+                peer.connectionState.value = BleConnectionState.Disconnected
+                runCurrent()
+                assertEquals(SabSessionState.Disconnected, controller.state.value)
+                assertClean(peer)
+            } finally {
+                controller.shutdown()
+            }
+            assertEquals(ForegroundSessionHost.Effect.NONE, host.closed(generation, false, 2L))
+            if (index == 0) {
+                val proof = assertNotNull(host.ticket)
+                assertEquals(ForegroundSessionHost.Effect.OPEN, host.present(proof, 3L))
+            } else {
+                assertNull(host.ticket)
+                assertEquals(ForegroundSessionHost.Status.RETRY_SPENT, host.status)
+            }
+        }
+        assertNull(host.owner)
+    }
+
+    @Test
+    fun explicitStopDeliversDisconnectOnceBeforeTransportRetirement() = runTest {
+        checkCloseReason(explicit = true)
+    }
+
+    @Test
+    fun unexpectedLossDeliversLinkLostOnceBeforeTransportRetirement() = runTest {
+        checkCloseReason(explicit = false)
+    }
+
+    private suspend fun TestScope.checkCloseReason(explicit: Boolean) {
+        val peer = Peer(false)
+        val owner = start(peer)
+        try {
+            peer.allowAssignment.complete(Unit)
+            runCurrent()
+            assertIs<SabSessionState.Connected>(owner.state.value)
+            val session = assertNotNull(links.current).session
+            val offset = peer.trace.size
+            session.onClose("earlier") { peer.trace += "earlier" }
+            session.onCloseWithReason("observer") { reason ->
+                peer.trace += "reason=$reason closed=${session.isClosed}"
+                error("synthetic observer failure")
+            }
+            session.onClose("later") { peer.trace += "later" }
+
+            if (explicit) owner.submit(SessionCommand.Disconnect(SessionOrigin.DASHBOARD, 2))
+            else peer.connectionState.value = BleConnectionState.Disconnected
+            runCurrent()
+            // A stale request after teardown cannot notify the observer again.
+            session.requestClose(if (explicit) CloseReason.LINK_LOST else CloseReason.DISCONNECT)
+            runCurrent()
+            val expected = if (explicit) CloseReason.DISCONNECT else CloseReason.LINK_LOST
+            assertEquals(
+                listOf("later", "reason=$expected closed=true", "earlier", "close"),
+                peer.trace.drop(offset)
+            )
+            assertEquals(SabSessionState.Disconnected, owner.state.value)
+            assertClean(peer)
+        } finally {
+            owner.shutdown()
+        }
+    }
+
+    @Test
     fun optionalClockStopsBeforeTheTransportWhenSetupIsCancelled() = runTest {
         val peer = Peer(true)
         val clock = object : CtsServer {
