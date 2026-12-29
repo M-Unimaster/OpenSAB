@@ -1,9 +1,14 @@
 package com.opensab.domain.ride.store
 
 import com.opensab.domain.geo.LatLon
+import com.opensab.domain.ride.MarkerKind
+import com.opensab.domain.ride.RideEvent
 import com.opensab.domain.ride.T0
 import com.opensab.domain.ride.east
 import com.opensab.domain.ride.fixAt
+import com.opensab.domain.ride.metrics.GapBefore
+import com.opensab.domain.ride.referenceRide
+import com.opensab.domain.ride.rideResource
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -48,6 +53,43 @@ class FileRideStoreRecoveryTest {
         assertEquals(190.0, recovered.rides.value.single().summary!!.distanceMeters, 0.5)
     }
 
+    /** Dies paused, and with [after] more fixes if it got to resume. */
+    private suspend fun TestScope.dieAfterPausing(after: Int): String {
+        val store = store()
+        store.submit(open("s"))
+        store.submit(RideCommand.Append("s", (0 until 10).map { fixAt(it.toLong(), east(origin, it * 10.0), speed = 10.0) }, emptyList()))
+        store.submit(RideCommand.Append("s", emptyList(), listOf(RideEvent.Marker(T0 + 10_000, null, null, MarkerKind.RIDER_PAUSED, fixIndex = 10))))
+        if (after > 0) store.submit(RideCommand.Append("s", (0 until after).map { fixAt(100L + it, east(origin, 5_000 + it * 10.0), speed = 10.0) }, emptyList()))
+        store.flush()
+        return root.listFiles()!!.single { it.isDirectory }.name
+    }
+
+    @Test
+    fun aRideCutByTheProcessWhilePausedIsRecovered() = runTest {
+        val rideId = dieAfterPausing(after = 0)
+
+        val recovered = store()
+        recovered.flush()
+
+        val ride = recovered.load(rideId)!!
+        assertEquals(CloseKind.TRUNCATED, ride.segments.single().document!!.closeKind)
+        assertEquals(T0 + 9_000, ride.segments.single().document!!.endMillis)
+        assertEquals(listOf(GapBefore.NONE), ride.pieces.map { it.gap })
+        assertEquals(90.0, ride.document.summary!!.distanceMeters, 0.5)
+    }
+
+    @Test
+    fun aCutBeforeTheProcessDiedIsKept() = runTest {
+        val rideId = dieAfterPausing(after = 5)
+
+        val recovered = store()
+        recovered.flush()
+
+        val ride = recovered.load(rideId)!!
+        assertEquals(listOf(10, 5), ride.pieces.map { it.fixes.size })
+        assertEquals(130.0, ride.document.summary!!.distanceMeters, 0.5)
+    }
+
     @Test
     fun aHalfWrittenRecordIsCutOffTheTrack() = runTest {
         val rideId = dieWhileRecording(fixes = 3)
@@ -81,6 +123,23 @@ class FileRideStoreRecoveryTest {
         next.flush()
 
         assertTrue(root.resolve(rideId).resolve("s").resolve("segment.json").exists())
+    }
+
+    @Test
+    fun aVersionFiveSummaryIsNotRebuilt() = runTest {
+        val ride = root.resolve("old-ride")
+        val segment = ride.resolve("s1").apply { mkdirs() }
+        // Not what the track measures, so a rebuilt summary would show.
+        ride.resolve("ride.json").writeText(rideResource("ride-v5.json").replaceFirst("\"distanceMeters\": 2640.2663147223066", "\"distanceMeters\": 2641.0"))
+        segment.resolve("segment.json").writeText(
+            """{"id":"s1","sessionId":7,"startMillis":$T0,"endMillis":${T0 + 180_000},"closeKind":"SESSION_CLOSED","closeReason":"DISCONNECT","fixCount":4}""",
+        )
+        segment.resolve("track.bin").writeBytes(referenceRide.fold(TrackCodec.header(T0)) { bytes, fix -> bytes + TrackCodec.encode(fix) })
+
+        val store = store()
+        store.flush()
+
+        assertEquals(2_641.0, store.rides.value.single().summary!!.distanceMeters, 0.0)
     }
 
     @Test

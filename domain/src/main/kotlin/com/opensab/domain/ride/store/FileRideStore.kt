@@ -9,6 +9,9 @@ import com.opensab.domain.ride.RideEvent
 import com.opensab.domain.ride.RideSummarizer
 import com.opensab.domain.ride.RideSummary
 import com.opensab.domain.ride.metrics.Distance
+import com.opensab.domain.ride.metrics.RecordedTrack
+import com.opensab.domain.ride.metrics.TrackPiece
+import com.opensab.domain.ride.metrics.TrackPieces
 import com.opensab.logging.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -55,6 +58,8 @@ sealed interface RideCommand {
         val vehicleName: String?,
         val startMillis: Long,
         val mergeWindowMillis: Long,
+        /** The rider started it: nothing before it is continued, by this segment or a later one. */
+        val startsNewRide: Boolean = false,
     ) : RideCommand
 
     data class Append(val segmentId: String, val fixes: List<Fix>, val events: List<RideEvent>) : RideCommand
@@ -94,9 +99,14 @@ data class LoadedSegment(
     val events: List<RideEvent>,
     /** False when the track is in a format this version cannot read; its files are kept untouched. */
     val readable: Boolean = true,
-)
+) {
+    val track: RecordedTrack get() = RecordedTrack(fixes, events)
+}
 
-data class LoadedRide(val document: RideDocument, val segments: List<LoadedSegment>)
+data class LoadedRide(val document: RideDocument, val segments: List<LoadedSegment>) {
+    /** What was recorded without interruption, of every segment this version can read: also of one still open. */
+    val pieces: List<TrackPiece> by lazy { TrackPieces.of(segments.filter { it.readable }.map { it.track }) }
+}
 
 /**
  * **Sole owner of the ride directory**: the only class that creates, appends to, closes, recovers,
@@ -106,6 +116,7 @@ data class LoadedRide(val document: RideDocument, val segments: List<LoadedSegme
  *
  * ```
  * <root>/mileage.ndjson   distance of closed segments not counted yet
+ * <root>/merge-barrier.json   what ended by then is never continued
  * <root>/<rideId>/ride.json
  * <root>/<rideId>/<segmentId>/track.bin | events.ndjson | segment.json
  * <root>/.import-<id>/rides/<rideId>/...   rides staged by an import, not in the log yet
@@ -156,6 +167,8 @@ class FileRideStore(
     /** False until `mileage.ndjson` has been read: until then it may hold more than [pendingMileage]. */
     private var mileageRead = false
 
+    private var barrier: MergeBarrier? = null
+
     private val _refused = MutableStateFlow<Set<RideRefusal>>(emptySet())
 
     override val refused: StateFlow<Set<RideRefusal>> = _refused.asStateFlow()
@@ -174,6 +187,7 @@ class FileRideStore(
     init {
         scope.launch {
             guarded("mileage") { readPendingMileage() }
+            guarded("merge barrier") { readBarrier() }
             guarded("import recovery") { recoverImports() }
             guarded("recovery") { recover() }
             guarded("upgrade") { upgradeSummaries() }
@@ -277,7 +291,7 @@ class FileRideStore(
         }
         val ride = document.copy(
             segmentIds = segments.map { it.document.id },
-            summary = RideSummarizer.summarize(segments.map { it.fixes }, segments.flatMap { it.events }),
+            summary = RideSummarizer.summarizePieces(TrackPieces.of(segments.map { RecordedTrack(it.fixes, it.events) }), segments.flatMap { it.events }),
             unsupported = false,
             // Of no motorcycle, so it counts for none, now or after any edit: maintenance goes by what was ridden with this phone.
             mileage = segments.map { SegmentMileage(it.document.id, null, Distance.meters(it.fixes), it.document.endMillis) },
@@ -413,6 +427,7 @@ class FileRideStore(
             Log.w("Ride segment %s opened twice, ignoring", command.segmentId)
             return
         }
+        if (command.startsNewRide) raiseBarrier(command.startMillis)
         openSegments[command.segmentId] = OpenSegment(command)
         scope.launch {
             delay(DECIDE_WITHOUT_FIX_MILLIS)
@@ -429,6 +444,7 @@ class FileRideStore(
             segment.open.startMillis,
             segment.open.mergeWindowMillis,
             firstFix,
+            barrier?.endedMillis,
         )
         if (joins && previous != null) {
             Log.i("Ride segment %s continues the previous ride", segment.open.segmentId)
@@ -440,7 +456,7 @@ class FileRideStore(
 
     /** The rides in the log; not those an import holds. */
     private fun rideDirs(): List<File> =
-        root.listFiles().orEmpty().filter { it.isDirectory && it.name != MILEAGE && !it.name.startsWith(IMPORT_PREFIX) }
+        root.listFiles().orEmpty().filter { it.isDirectory && it.name != MILEAGE && it.name != BARRIER && !it.name.startsWith(IMPORT_PREFIX) }
 
     private fun previousSegment(): PreviousSegment? = rideDirs()
         .mapNotNull { readDocument(it.name) }
@@ -448,10 +464,27 @@ class FileRideStore(
             ride.segmentIds.mapNotNull { segmentId ->
                 val segment = readSegment(ride.id, segmentId) ?: return@mapNotNull null
                 val end = segment.endLatitude?.let { lat -> segment.endLongitude?.let { lon -> LatLon(lat, lon) } }
-                PreviousSegment(ride.id, ride.vehicleAddress, segment.endMillis, end)
+                PreviousSegment(ride.id, ride.vehicleAddress, segment.endMillis, end, endedByRider = segment.closeKind == CloseKind.RIDER_ENDED)
             }
         }
         .maxByOrNull { it.endMillis }
+
+    /**
+     * The rider's last order holds, though its time is earlier. It covers all that is on disk, as a
+     * recovered segment carries the satellite's time. If it cannot be written it holds until the process dies.
+     */
+    private fun raiseBarrier(millis: Long) {
+        val raised = MergeBarrier(maxOf(millis, previousSegment()?.endMillis ?: Long.MIN_VALUE))
+        barrier = raised
+        guarded("writing the merge barrier") {
+            writeAtomically(root.resolve(BARRIER), RideJson.json.encodeToString(MergeBarrier.serializer(), raised))
+        }
+    }
+
+    private fun readBarrier() {
+        val file = root.resolve(BARRIER).takeIf { it.isFile } ?: return
+        barrier = RideJson.json.decodeFromString(MergeBarrier.serializer(), file.readText())
+    }
 
     private fun append(command: RideCommand.Append) {
         val segment = openSegments[command.segmentId] ?: run {
@@ -499,6 +532,8 @@ class FileRideStore(
             return
         }
         closedSegments += command.segmentId
+        // Before anything else: also for a segment with nothing to keep, and in case the process dies before `segment.json`.
+        if (command.kind == CloseKind.RIDER_ENDED) raiseBarrier(maxOf(command.endMillis, segment.lastFix?.timeMillis ?: Long.MIN_VALUE))
         val rideId = segment.rideId
         if (rideId == null || segment.fixCount == 0) {
             Log.i("Ride segment %s closed without a fix, nothing kept", command.segmentId)
@@ -826,7 +861,7 @@ class FileRideStore(
         // the distance. If it cannot be written the ride is still shown, and measured again later.
         val kept = guarded("mileage of $rideId") { keepMileage(mileage - known.toSet()) } != null
         val closed = loaded.segments.filter { it.document != null }
-        val summary = RideSummarizer.summarize(closed.map { it.fixes }, closed.flatMap { it.events })
+        val summary = RideSummarizer.summarizePieces(TrackPieces.of(closed.map { it.track }), closed.flatMap { it.events })
         val unsupported = loaded.segments.any { !it.readable }
         writeDocument(loaded.document.copy(summary = summary, unsupported = unsupported, mileage = if (kept) mileage else known))
         refreshList()
@@ -961,6 +996,7 @@ class FileRideStore(
         private const val CLOCK_ROOM_MILLIS = 300_000L
         private const val RIDE = "ride.json"
         private const val MILEAGE = "mileage.ndjson"
+        private const val BARRIER = "merge-barrier.json"
         private const val TRACK = "track.bin"
         private const val EVENTS = "events.ndjson"
         private const val SEGMENT = "segment.json"
