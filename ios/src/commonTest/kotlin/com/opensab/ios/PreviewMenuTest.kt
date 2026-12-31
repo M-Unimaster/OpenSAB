@@ -25,7 +25,7 @@ class PreviewMenuTest {
         session.grant()
         val entries = listOf(
             PreviewEntry.WEATHER, PreviewEntry.NAVIGATION, PreviewEntry.CALL,
-            PreviewEntry.MESSAGE, PreviewEntry.MUSIC, PreviewEntry.VOLUME
+            PreviewEntry.MESSAGE, PreviewEntry.MUSIC, PreviewEntry.VOLUME, PreviewEntry.RIDE
         )
         for (index in entries.indices) {
             val page = checkNotNull(session.menu)
@@ -35,7 +35,7 @@ class PreviewMenuTest {
             assertEquals(page.entry != PreviewEntry.MESSAGE, page.canOpen)
             session.pressMenu(page, PreviewButton.NEXT)
         }
-        assertEquals(PreviewEntry.VOLUME, session.menu?.entry)
+        assertEquals(PreviewEntry.RIDE, session.menu?.entry)
         repeat(entries.size) { session.pressMenu(checkNotNull(session.menu), PreviewButton.PREVIOUS) }
         assertEquals(PreviewEntry.WEATHER, session.menu?.entry)
         assertFalse(session.pressMenu(checkNotNull(session.menu), PreviewButton.BACK))

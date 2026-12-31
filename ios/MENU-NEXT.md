@@ -16,6 +16,9 @@ unchanged. Retaining an old page never gives authority over a later drawing.
   Android supplies a composer through `DefaultPageProviderFactory`. The offline
   preview has no composer, so the empty inbox stays disabled here.
 * Select opens an inert detail card. Back and Menu preserve the focused root entry.
+  The default layout includes Ride after Volume. Its sample distance and
+  duration are static. Back returns to the carousel even on Ride. The preview
+  never starts a recorder or requests location.
   Weather and navigation use fictional examples. There are no calls,
   messages, audio operations, network requests or garage controls.
 * Returning to Honda hides the page. A new hold redraws the same simulated page
@@ -26,7 +29,9 @@ unchanged. Retaining an old page never gives authority over a later drawing.
 
 The current Android provider and its domain dependencies are JVM-only. This
 fixture establishes a narrow contract for eventual extraction of their common
-logic. Keep the factory order and availability tests in sync until that extraction.
+logic. The JVM-only `PreviewMenuParityTest` compares the preview entries with
+the visible rows in `AppSettings()` using `:domain` on the test classpath.
+The Apple framework has no dependency on that JVM module.
 It omits live feature data, custom layouts, voice, interruptions, physical input
 and projection. A preview drawing is never a TFT receipt or permission to write.
 The stationary A/B pilot and Android paths are untouched.
@@ -37,6 +42,7 @@ framework with the ordinary offline client as described in [README](README.md).
 `PreviewModelTests` checks delayed Swift presses. `PreviewFlowTests` covers the
 English and German initial card, then opening a sample route in English, Honda
 re-entry, returning to the root and a fresh start. The cards use static strings
-from the local catalog. The German large-text test checks all six entries,
-the arrow labels, the empty inbox, the last entry and an inert volume card.
+from the local catalog. The German large-text test checks all seven entries,
+the arrow labels, the empty inbox and the Volume and Ride samples. The English
+Ride test checks the end of the carousel, re-entry and the return to Volume.
 No real feature source is queried.

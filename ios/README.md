@@ -48,7 +48,9 @@ from the repository root with:
 ## Offline menu preview
 
 Choose **Start simulation**, then **Show OpenSAB**. Use the up and down arrows
-to browse six demo entries. Open Navigation, return to Honda and show OpenSAB
+to browse seven demo entries. Ride follows Volume. Open Ride to see a sample
+distance and duration without starting a recording or accessing location.
+Open Navigation, return to Honda and show OpenSAB
 again to restore the same card. Stopping resets the next session to Weather.
 The empty inbox has no composer. All other cards are read-only samples.
 See [menu behaviour and tests](MENU-NEXT.md) for the shared preview contract.

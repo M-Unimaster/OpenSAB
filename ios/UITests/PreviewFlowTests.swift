@@ -48,6 +48,33 @@ final class PreviewFlowTests: XCTestCase {
         tap(app, "demo.stop")
     }
 
+    func testRideIsTheLastCardAndRestoresAfterReentry() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        tap(app, "demo.start")
+        tap(app, "demo.grant")
+        let title = app.staticTexts["demo.menu.title"]
+        for entry in ["Navigation", "Phone", "Messages", "Music", "Volume", "Ride"] {
+            tap(app, "demo.menu.next")
+            XCTAssertTrue(title.wait(for: \.label, toEqual: entry, timeout: 5))
+        }
+        XCTAssertFalse(app.buttons["demo.menu.next"].isEnabled)
+        tap(app, "demo.menu.open")
+        let detail = app.staticTexts["demo.menu.detail"]
+        XCTAssertTrue(detail.wait(for: \.label, toEqual: "Sample ride · 24 km in 32 min", timeout: 5))
+        tap(app, "demo.release")
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+        tap(app, "demo.grant")
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Ride")
+        tap(app, "demo.menu.back")
+        tap(app, "demo.menu.previous")
+        XCTAssertTrue(title.wait(for: \.label, toEqual: "Volume", timeout: 5))
+        tap(app, "demo.stop")
+    }
+
     func testGermanMenuAtLargeTextSize() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -71,12 +98,20 @@ final class PreviewFlowTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["Keine Nachrichten in der Demo."].exists)
             }
         }
-        XCTAssertFalse(next.isEnabled)
+        XCTAssertTrue(next.isEnabled)
         tap(app, "demo.menu.open")
         let detail = app.staticTexts["demo.menu.detail"]
         XCTAssertTrue(detail.wait(for: \.label, toEqual: "Nur Vorschau. Die Lautstärke bleibt unverändert.",
                                   timeout: 5))
         tap(app, "demo.menu.back")
+        tap(app, "demo.menu.next")
+        XCTAssertTrue(title.wait(for: \.label, toEqual: "Fahrt", timeout: 5))
+        XCTAssertFalse(next.isEnabled)
+        tap(app, "demo.menu.open")
+        XCTAssertTrue(detail.wait(for: \.label, toEqual: "Beispielfahrt · 24 km in 32 Min.", timeout: 5))
+        tap(app, "demo.menu.back")
+        tap(app, "demo.menu.previous")
+        XCTAssertTrue(title.wait(for: \.label, toEqual: "Lautstärke", timeout: 5))
         tap(app, "demo.menu.previous")
         XCTAssertTrue(title.wait(for: \.label, toEqual: "Musik", timeout: 5))
         tap(app, "demo.stop")

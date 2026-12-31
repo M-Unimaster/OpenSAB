@@ -953,6 +953,23 @@
         }
       }
     },
+    "Ride": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ride"
+          }
+        }
+      }
+    },
     "Sample forecast · Sunny, 18 °C": {
       "extractionState": "manual",
       "localizations": {
@@ -966,6 +983,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sample forecast · Sunny, 18 °C"
+          }
+        }
+      }
+    },
+    "Sample ride · 24 km in 32 min": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispielfahrt · 24 km in 32 Min."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample ride · 24 km in 32 min"
           }
         }
       }

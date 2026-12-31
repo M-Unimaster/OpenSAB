@@ -3,8 +3,8 @@ package com.opensab.ios
 import com.opensab.sab.session.input.ScreenGrant
 import com.opensab.sab.session.input.ScreenHold
 
-/** Factory order from the JVM domain's FACTORY_ROOT_MENU. Garage is opt-in and absent here. */
-enum class PreviewEntry { WEATHER, NAVIGATION, CALL, MESSAGE, MUSIC, VOLUME }
+/** Default layout with rides enabled and the opt-in garage absent. See PreviewMenuParityTest. */
+enum class PreviewEntry { WEATHER, NAVIGATION, CALL, MESSAGE, MUSIC, VOLUME, RIDE }
 
 /** Only local navigation. Volume operations, mode changes and external actions have no button here. */
 enum class PreviewButton { PREVIOUS, NEXT, SELECT, BACK, MENU }

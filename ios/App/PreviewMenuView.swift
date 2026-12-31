@@ -14,6 +14,7 @@ struct PreviewMenuView: View {
         case .message: "Messages"
         case .music: "Music"
         case .volume: "Volume"
+        case .ride: "Ride"
         default: "Simulation unavailable"
         }
     }
@@ -25,6 +26,7 @@ struct PreviewMenuView: View {
         case .call: "Preview only. Calls are disabled."
         case .music: "Preview only. Nothing is playing in the demo."
         case .volume: "Preview only. Device volume stays unchanged."
+        case .ride: "Sample ride · 24 km in 32 min"
         default: "Simulation unavailable"
         }
     }
