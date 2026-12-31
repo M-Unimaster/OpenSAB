@@ -18,10 +18,20 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class RecordingScreenProjector : ScreenProjector {
 
-    val frames = mutableListOf<ProjectionFrame>()
-    val popUps = mutableListOf<QueuedPopUp>()
-    var dismissCount = 0
+    var supersededBaseScreens = 0
         private set
+    var supersededPopUps = 0
+        private set
+
+    override fun supersedeBaseScreen() {
+        supersededBaseScreens++
+    }
+
+    override fun supersedePopUp() {
+        supersededPopUps++
+    }
+
+    val frames = mutableListOf<ProjectionFrame>()
 
     private val _renderState = MutableStateFlow<RenderState>(RenderState.Idle)
     override val renderState: StateFlow<RenderState> = _renderState.asStateFlow()
@@ -51,6 +61,13 @@ class RecordingScreenProjector : ScreenProjector {
         return Result.success(Receipt(frame.commandId, frame.requestId, ReceiptStatus.SUCCESS))
     }
 
+    val welcomes = mutableListOf<ProjectionFrame>()
+
+    override suspend fun showWelcome(frame: ProjectionFrame): Result<Receipt> {
+        welcomes += frame
+        return Result.success(Receipt(frame.commandId, frame.requestId, ReceiptStatus.SUCCESS))
+    }
+
     /** How many frames had been recorded each time the shown base was invalidated. */
     val invalidatedAt = mutableListOf<Int>()
 
@@ -58,32 +75,21 @@ class RecordingScreenProjector : ScreenProjector {
         invalidatedAt += frames.size
     }
 
-    override suspend fun postPopUp(popUp: QueuedPopUp): Result<Receipt> {
-        popUps += popUp
+    /** Every write to the band in order, a null for each time it was cleared. */
+    val shownPopUps = mutableListOf<Pair<PopUpFunction, PopUpContent>?>()
+
+    /** When set, every write to the band is recorded and fails with it. */
+    var failPopUpWith: Throwable? = null
+
+    override suspend fun showPopUp(function: PopUpFunction, content: PopUpContent): Result<Receipt> =
+        writePopUp(function to content)
+
+    override suspend fun clearPopUp(): Result<Receipt> = writePopUp(null)
+
+    private fun writePopUp(popUp: Pair<PopUpFunction, PopUpContent>?): Result<Receipt> {
+        shownPopUps += popUp
+        failPopUpWith?.let { return Result.failure(it) }
         return Result.success(Receipt(com.opensab.sab.protocol.projection.CommandId.POP_UP, 0, ReceiptStatus.SUCCESS))
-    }
-
-    override suspend fun dismissActivePopUp(): Result<Unit> {
-        dismissCount++
-        return Result.success(Unit)
-    }
-
-    /** Every write to the bottom strip in order, a null for each time it was cleared. */
-    val strips = mutableListOf<ProjectionFrame.PopUp?>()
-
-    /** When set, every write to the bottom strip is recorded and fails with it. */
-    var failStripWith: Throwable? = null
-
-    override suspend fun showBottomStrip(frame: ProjectionFrame.PopUp): Result<Receipt> = writeStrip(frame)
-
-    override suspend fun clearBottomStrip(): Result<Receipt> = writeStrip(null)
-
-    private fun writeStrip(frame: ProjectionFrame.PopUp?): Result<Receipt> {
-        strips += frame
-        failStripWith?.let { return Result.failure(it) }
-        return Result.success(
-            Receipt(com.opensab.sab.protocol.projection.CommandId.POP_UP, frame?.requestId ?: 0, ReceiptStatus.SUCCESS)
-        )
     }
 
     val indicatorMasks = mutableListOf<Int>()

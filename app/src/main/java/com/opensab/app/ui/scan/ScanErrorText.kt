@@ -13,7 +13,15 @@ fun ScanError.resolve(context: Context): String = when (this) {
 
     ScanError.BondTimedOut -> context.getString(R.string.scan_error_bond_timeout)
 
+    ScanError.NotBonded -> context.getString(R.string.scan_error_not_bonded)
+
     ScanError.TransportUnreachable -> context.getString(R.string.scan_error_transport_unreachable)
+
+    ScanError.ClusterResetRequired -> context.getString(R.string.scan_error_cluster_reset_required)
+
+    ScanError.SecurityKeyRejected -> context.getString(R.string.scan_error_security_key_rejected)
+
+    ScanError.HandlebarRejected -> context.getString(R.string.scan_error_handlebar_rejected)
 
     ScanError.PermissionsMissing -> context.getString(R.string.scan_error_permissions_missing)
 

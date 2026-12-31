@@ -1,9 +1,20 @@
 package com.opensab.app.di
 
 import android.content.Context
+import android.net.ConnectivityManager
 import com.opensab.app.BuildConfig
 import com.opensab.app.source.call.AndroidPhoneCalls
+import com.opensab.app.source.connectivity.AndroidDefaultNetwork
+import com.opensab.app.source.connectivity.ObservedConnectivity
+import com.opensab.cluster.CallParticipant
 import com.opensab.cluster.RideParticipant
+import com.opensab.cluster.call.CallPopUpSource
+import com.opensab.cluster.indicators.ListeningBlink
+import com.opensab.cluster.indicators.NoNetworkIndicator
+import com.opensab.cluster.speech.ListeningMonitor
+import com.opensab.cluster.speech.VoicePopUpSource
+import com.opensab.cluster.text.ClusterTextResolver
+import com.opensab.domain.connectivity.ConnectivitySource
 import com.opensab.domain.ride.RideCommandSink
 import com.opensab.domain.ride.RideController
 import com.opensab.domain.ride.RideRecorder
@@ -61,6 +72,7 @@ import com.opensab.domain.nav.NavigationNotificationBus
 import com.opensab.domain.nav.OwnRouteGuidance
 import com.opensab.domain.settings.FACTORY_ROOT_MENU
 import com.opensab.domain.settings.HoldDownAction
+import com.opensab.domain.settings.NavigationStripMode
 import com.opensab.domain.settings.RideSettings
 import com.opensab.domain.settings.RootMenuEntry
 import com.opensab.domain.settings.SettingsRepository
@@ -85,6 +97,7 @@ import com.opensab.sab.session.projection.ControlPointGateway
 import com.opensab.sab.session.projection.DefaultControlPointGateway
 import com.opensab.sab.session.projection.DefaultScreenProjector
 import com.opensab.sab.session.projection.PolicyScreenProjector
+import com.opensab.sab.session.projection.ReceiptRetryPolicy
 import com.opensab.sab.session.projection.ScreenProjector
 import com.opensab.sab.session.projection.TextSanitizer
 import com.opensab.sab.session.projection.VehicleFramePolicy
@@ -115,6 +128,11 @@ annotation class RootMenuEntries
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class HoldDown
+
+/** When the next turn is kept in sight under the other pages. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class NavigationStripSetting
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -147,6 +165,16 @@ object OrchestratorModule {
 
     @Provides
     @Singleton
+    @NavigationStripSetting
+    fun provideNavigationStripMode(
+        settingsRepository: SettingsRepository,
+        applicationScope: CoroutineScope
+    ): StateFlow<NavigationStripMode> = settingsRepository.settingsFlow
+        .map { it.navigationStripMode }
+        .stateIn(applicationScope, SharingStarted.Eagerly, NavigationStripMode.ALWAYS)
+
+    @Provides
+    @Singleton
     fun provideTextSanitizer(): TextSanitizer = AsciiFoldingTextSanitizer()
 
     @Provides
@@ -166,7 +194,8 @@ object OrchestratorModule {
     /** Single owner of the ControlPoint write path: one command in flight, mutex + FIFO queue. */
     @Provides
     @Singleton
-    fun provideControlPointGateway(): ControlPointGateway = DefaultControlPointGateway()
+    fun provideControlPointGateway(): ControlPointGateway =
+        DefaultControlPointGateway(ReceiptRetryPolicy.RESEND_SCREENS)
 
     @Provides
     @Singleton
@@ -253,7 +282,8 @@ object OrchestratorModule {
         settingsRepository: SettingsRepository,
         messageAiCoordinator: MessageAiCoordinator,
         presentation: ClusterPresentation,
-        appOpener: AppOpenerSeam
+        appOpener: AppOpenerSeam,
+        listening: ListeningMonitor
     ): PageProviderFactory = DefaultPageProviderFactory(
         musicManager = musicManager,
         navManager = navManager,
@@ -289,7 +319,13 @@ object OrchestratorModule {
         summaryLookup = messageAiCoordinator,
         onChoosingStateChanged = messageAiCoordinator::setChoosingFrozen,
         bringAppToFront = { appOpener.openApp(BuildConfig.APPLICATION_ID) },
+        listening = listening,
     )
+
+    /** One for the pages that listen and for whoever shows it. */
+    @Provides
+    @Singleton
+    fun provideListeningMonitor(): ListeningMonitor = ListeningMonitor()
 
     @Provides
     @Singleton
@@ -306,6 +342,7 @@ object OrchestratorModule {
         crashInterruptSource: com.opensab.cluster.safety.CrashInterruptSource,
         garageInterruptSource: com.opensab.cluster.garage.GarageInterruptSource,
         @ClusterLanguageSetting clusterLanguage: StateFlow<@JvmSuppressWildcards String?>,
+        @NavigationStripSetting navigationStripMode: StateFlow<@JvmSuppressWildcards NavigationStripMode>,
     ): BaseStateManager = BaseStateManager(
         screenProjector = screenProjector,
         requestIdGenerator = requestIdGenerator,
@@ -323,6 +360,7 @@ object OrchestratorModule {
         holdDownShortcut = pageFactory.holdDownShortcut,
         language = clusterLanguage,
         navInstruction = navManager.currentInstruction,
+        navigationStripMode = navigationStripMode,
     )
 
     /**
@@ -332,14 +370,17 @@ object OrchestratorModule {
      * [TelecomAdapter] is what the call page acts through: the commands that came with the
      * notification sit next to the state they act on, so "which call is live" and "how to act on
      * it" cannot disagree. Two bindings of `DefaultCallManager` would be two calls.
+     *
+     * @param applicationScope where the calls are watched while a lost link may still come back.
      */
     @Provides
     @Singleton
     fun provideDefaultCallManager(
         audioFocus: AudioFocus,
         notifications: CallNotificationBus,
-        phone: PhoneCalls
-    ): DefaultCallManager = DefaultCallManager(notifications, audioFocus, phone)
+        phone: PhoneCalls,
+        applicationScope: CoroutineScope? = null
+    ): DefaultCallManager = DefaultCallManager(notifications, audioFocus, phone, watchScope = applicationScope)
 
     @Provides
     @Singleton
@@ -357,9 +398,19 @@ object OrchestratorModule {
     @Singleton
     fun provideTelecomAdapter(callManager: DefaultCallManager): TelecomAdapter = callManager
 
+    @Provides
+    @Singleton
+    fun provideConnectivitySource(
+        @ApplicationContext context: Context,
+        applicationScope: CoroutineScope
+    ): ConnectivitySource = ObservedConnectivity(
+        applicationScope,
+        AndroidDefaultNetwork(context.getSystemService(ConnectivityManager::class.java))
+    )
+
     /**
      * The status bar translators, one per capability, in the order the sources start: music,
-     * navigation, call, message. The sources expose state; these decide which bit of
+     * navigation, call, message; then the network, and the blink that goes over them. The sources expose state; these decide which bit of
      * ACTIVE_INDICATORS it lights, and the one publisher keeps the write order.
      */
     @Provides
@@ -369,12 +420,18 @@ object OrchestratorModule {
         navManager: NavigationManager,
         callManager: CallManager,
         messageSource: MessageSource,
-        activeIndicators: ActiveIndicatorsPublisher
+        activeIndicators: ActiveIndicatorsPublisher,
+        connectivity: ConnectivitySource,
+        sabModeRetry: SabModeRetry,
+        listening: ListeningMonitor,
+        capabilities: VehicleCapabilitiesHolder
     ): List<IndicatorTranslator> = listOf(
         MusicIndicators(musicManager.currentState, activeIndicators),
         NavigationIndicator(navManager.currentInstruction, activeIndicators),
         CallIndicator(callManager.activeCall, activeIndicators),
-        MessageIndicator(messageSource.currentMessage, activeIndicators)
+        MessageIndicator(messageSource.currentMessage, activeIndicators),
+        NoNetworkIndicator(connectivity.isOnline, activeIndicators, opening = sabModeRetry.windowOpen),
+        ListeningBlink(listening.target, capabilities.state, activeIndicators)
     )
 
     /**
@@ -408,6 +465,8 @@ object OrchestratorModule {
         garageGeofenceParticipant: com.opensab.cluster.garage.GarageGeofenceParticipant,
         garageExecutionGate: GarageExecutionGate,
         notificationListenerLink: NotificationListenerLink,
+        callPopUp: CallPopUpSource,
+        voicePopUp: VoicePopUpSource,
     ): List<SessionParticipant> = listOf(
         // Before anything that shows a garage action: without a session the gate takes none.
         garageExecutionGate,
@@ -429,7 +488,9 @@ object OrchestratorModule {
                 .distinctUntilChanged()
         ),
         StartStopParticipant("navigation", navManager::start, navManager::stop),
-        StartStopParticipant("call", callManager::start, callManager::stop),
+        CallParticipant(callManager),
+        StartStopParticipant("call-popup", callPopUp::start, callPopUp::stop),
+        StartStopParticipant("voice-popup", voicePopUp::start, voicePopUp::stop),
         StartStopParticipant("weather", weatherSource::start, weatherSource::stop),
         StartStopParticipant("message", messageSource::start, messageSource::stop),
         LocalAiSessionParticipant(messageAiCoordinator, localAiEngine),
@@ -439,6 +500,40 @@ object OrchestratorModule {
         garageGeofenceParticipant,
         RideParticipant(rideRecorder, RideModule.retentionOf(rideSink, settingsRepository, localBackup::recover))
     )
+
+    @Provides
+    @Singleton
+    fun provideCallPopUpSource(
+        callManager: CallManager,
+        telecom: TelecomAdapter,
+        settingsRepository: SettingsRepository,
+        inputDispatcher: InputDispatcher,
+        sabModeRetry: SabModeRetry,
+        capabilities: VehicleCapabilitiesHolder,
+        baseStateManager: BaseStateManager,
+        handover: ClusterHandoverCoordinator,
+        copy: ClusterTextResolver,
+    ): CallPopUpSource = CallPopUpSource(
+        activeCall = callManager.activeCall,
+        mode = settingsRepository.settingsFlow.map { it.inboundCallMode }.distinctUntilChanged(),
+        screenHold = inputDispatcher.screenHold,
+        opening = sabModeRetry.windowOpen,
+        capabilities = capabilities.state,
+        band = baseStateManager.popUpBand,
+        telecom = telecom,
+        handover = handover,
+        copy = copy
+    )
+
+    @Provides
+    @Singleton
+    fun provideVoicePopUpSource(
+        listening: ListeningMonitor,
+        capabilities: VehicleCapabilitiesHolder,
+        baseStateManager: BaseStateManager,
+        copy: ClusterTextResolver,
+    ): VoicePopUpSource =
+        VoicePopUpSource(listening.target, capabilities.state, baseStateManager.popUpBand, copy)
 
     @Provides
     @Singleton

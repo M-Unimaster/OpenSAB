@@ -72,6 +72,9 @@ class RecordingMusicManager : MusicManager {
     var pauseCalls = 0
         private set
 
+    /** What [pauseHandle] gives out. */
+    var handle: PauseHandle? = null
+
     private var directTransportCalls = 0
 
     val totalCalls: Int
@@ -92,6 +95,8 @@ class RecordingMusicManager : MusicManager {
         directTransportCalls++
     }
 
+    override fun pauseHandle(): PauseHandle? = handle
+
     override fun togglePlayPause() { playPauseCalls++ }
 
     override fun skipToNext() { nextCalls++ }
@@ -105,6 +110,27 @@ class RecordingMusicManager : MusicManager {
     override fun toggleMute() { muteCalls++ }
 
     override fun reset() { resetCalls++ }
+}
+
+/** A player that stops when told to, and counts how often it was. **Owner: the test that constructs it.** */
+class RecordingPauseHandle(var playing: Boolean = true) : PauseHandle {
+    var pauses = 0
+        private set
+
+    override fun isPlaying(): Boolean = playing
+
+    override fun pause() {
+        pauses++
+        playing = false
+    }
+
+    var resumes = 0
+        private set
+
+    override fun resume() {
+        resumes++
+        playing = true
+    }
 }
 
 /** **Owner: the test that constructs it.** */
@@ -161,6 +187,17 @@ class MockMediaControllerAdapter : MediaControllerAdapter {
     override fun pause() {
         pauseCount++
         _musicState.value = _musicState.value.copy(status = PlaybackStatus.PAUSED)
+    }
+
+    override fun pauseHandle(): PauseHandle {
+        val player = this
+        return object : PauseHandle {
+            override fun isPlaying(): Boolean = player.musicState.value.status == PlaybackStatus.PLAYING
+
+            override fun pause() = player.pause()
+
+            override fun resume() = player.play()
+        }
     }
 
     override fun togglePlayPause() {

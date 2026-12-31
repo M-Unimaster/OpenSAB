@@ -320,15 +320,10 @@ class ActiveIndicatorsPublisherTest {
 
         override fun invalidateShownBase() = Unit
 
-        override suspend fun postPopUp(popUp: QueuedPopUp): Result<Receipt> =
+        override suspend fun showPopUp(function: PopUpFunction, content: PopUpContent): Result<Receipt> =
             Result.failure(UnsupportedOperationException("not part of this test"))
 
-        override suspend fun dismissActivePopUp(): Result<Unit> = Result.success(Unit)
-
-        override suspend fun showBottomStrip(frame: ProjectionFrame.PopUp): Result<Receipt> =
-            Result.failure(UnsupportedOperationException("not part of this test"))
-
-        override suspend fun clearBottomStrip(): Result<Receipt> =
+        override suspend fun clearPopUp(): Result<Receipt> =
             Result.failure(UnsupportedOperationException("not part of this test"))
 
         override suspend fun updateActiveIndicators(mask: Int): Result<Receipt> {

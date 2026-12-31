@@ -11,7 +11,8 @@ import com.opensab.sab.protocol.assignment.ColorId
 import com.opensab.sab.protocol.projection.ActiveIndicator
 import com.opensab.sab.session.ConnectionStep
 import com.opensab.sab.session.SabSessionState
-import com.opensab.sab.session.projection.PopUpPriority
+import com.opensab.sab.session.SessionAttemptId
+import com.opensab.sab.session.projection.PopUpFunction
 
 class DashboardLiveScreenPreviewProvider : PreviewParameterProvider<DashboardUiState> {
 
@@ -26,11 +27,14 @@ class DashboardLiveScreenPreviewProvider : PreviewParameterProvider<DashboardUiS
         connected(music(MirrorDelivery.Rejected(status = 2, errorPosition = 7))),
         connected(
             music(MirrorDelivery.Confirmed)
-                .copy(popUp = MirrorPopUp("incoming-call", "Alice", PopUpPriority.INCOMING_CALL, emptyList()))
+                .copy(popUp = MirrorPopUp("incoming-call", "Alice", PopUpFunction.CALL, emptyList()))
         ),
         // The link went down and is being rebuilt, with the last motorcycle still in sight.
         connected(music(MirrorDelivery.Confirmed))
             .copy(sessionState = SabSessionState.Connecting(ConnectionStep.ESTABLISHING_SECURITY)),
+        connected(music(MirrorDelivery.Confirmed)).copy(
+            sessionState = SabSessionState.Connecting(ConnectionStep.RECOVERING_LINK, SessionAttemptId("preview"), recovering = true)
+        ),
     )
 
     private companion object {

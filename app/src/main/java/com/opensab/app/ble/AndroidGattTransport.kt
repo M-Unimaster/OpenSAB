@@ -14,7 +14,9 @@ import com.opensab.sab.session.ble.BleConnectionState
 import com.opensab.sab.session.ble.BleDisconnectedException
 import com.opensab.sab.session.ble.CCCD_UUID
 import com.opensab.sab.session.ble.GattCharacteristicNotFoundException
+import com.opensab.sab.session.ble.GattBringUp
 import com.opensab.sab.session.ble.GattLink
+import com.opensab.sab.session.ble.GattLinkSteps
 import com.opensab.sab.session.ble.GattOperationFailedException
 import com.opensab.sab.session.ble.GattOp
 import com.opensab.sab.session.ble.GattOutcomes
@@ -22,6 +24,7 @@ import com.opensab.sab.session.ble.GattStatus
 import com.opensab.sab.session.ble.GattCharacteristicInfo
 import com.opensab.sab.session.ble.GattInventorySnapshot
 import com.opensab.sab.session.ble.GattServiceInfo
+import com.opensab.sab.session.ble.GattServiceNotFoundException
 import com.opensab.sab.session.ble.GattTransport
 import com.opensab.sab.session.ble.LinkEvent
 import com.opensab.sab.session.ble.NotificationRouter
@@ -36,11 +39,9 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import java.util.UUID
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Production [GattTransport] backed by the Android [BluetoothGatt] stack: a thin layer over the pure
@@ -69,11 +70,6 @@ class AndroidGattTransport(
     private val pending: PendingGattOperations,
     private val notifications: NotificationRouter
 ) : GattTransport {
-
-    private companion object {
-        val CONNECT_TIMEOUT: Duration = 15.seconds
-        val DISCOVERY_TIMEOUT: Duration = 10.seconds
-    }
 
     override val connectionState: StateFlow<BleConnectionState> = link.state
     override val negotiatedMtu: Int get() = link.negotiatedMtu
@@ -110,51 +106,48 @@ class AndroidGattTransport(
      *
      * A second call while a link is up or coming up is refused before touching anything: running the
      * failure path here would close the GATT of the link that is alive.
+     *
+     * With [autoConnect] the stack waits for the motorcycle to show up, at little cost, instead of giving
+     * up by itself; [timeout] is then the only limit.
      */
-    suspend fun connect(): Result<Unit> {
+    suspend fun connect(
+        autoConnect: Boolean = false,
+        timeout: Duration = GattBringUp.CONNECT_TIMEOUT,
+        onLinked: () -> Unit = {}
+    ): Result<Unit> {
         if (!link.connecting()) {
             return Result.failure(IllegalStateException("GATT is already connecting or connected"))
         }
         pending.reopen()
-        return bringUp()
-    }
-
-    private suspend fun bringUp(): Result<Unit> = runCatchingCancellable {
         Log.i("Connecting GATT to ${DeviceAlias.of(device.address)}")
-
-        withTimeout(CONNECT_TIMEOUT) {
-            suspendCancellableCoroutine { continuation ->
-                pending.arm(GattOp.Connect, continuation)
-                @Suppress("DEPRECATION")
-                gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
-                continuation.invokeOnCancellation { closeGatt() }
-            }
-        }
-
-        link.requestingMtu()
-        val _ = requestMtu().getOrElse {
-            // A short MTU is survivable; a dead link is not, and there is nothing left to continue on.
-            if (it is BleDisconnectedException) throw it
-            Log.w(it, "MTU negotiation failed; continuing with ${link.negotiatedMtu}")
-        }
-
-        link.discoveringServices()
-        discoverServices()
-
-        link.ready()
-        Log.i("GATT ready on ${DeviceAlias.of(device.address)} with MTU ${link.negotiatedMtu}")
-    }.onFailure { cause ->
-        Log.e(cause, "GATT connection to ${DeviceAlias.of(device.address)} failed")
-        closeGatt()
-        link.lost()
+        return GattBringUp(link, operationQueue, linkSteps(autoConnect), timeout, onLinked).run()
+            .onSuccess { Log.i("GATT ready on ${DeviceAlias.of(device.address)} with MTU ${link.negotiatedMtu}") }
+            .onFailure { Log.e(it, "GATT connection to ${DeviceAlias.of(device.address)} failed") }
     }
 
-    private suspend fun discoverServices() = operationQueue.execute("Service discovery") {
-        withTimeout(DISCOVERY_TIMEOUT) {
-            await(GattOp.Discovery, "Service discovery") {
-                GattOutcomes.legacySubmitCode(requireGatt().discoverServices())
-            }
+    /** The order and the time limits are [GattBringUp]'s; here is only how the stack is asked. */
+    private fun linkSteps(autoConnect: Boolean) = object : GattLinkSteps {
+        override suspend fun connect() = openGatt(autoConnect)
+        override suspend fun requestMtu() = negotiateMtu()
+        override suspend fun discoverServices() = awaitDiscovery()
+        override fun inventory() = gattInventorySnapshot()
+        override fun close() = closeGatt()
+    }
+
+    private suspend fun openGatt(autoConnect: Boolean): Unit = suspendCancellableCoroutine { continuation ->
+        pending.arm(GattOp.Connect, continuation)
+        @Suppress("DEPRECATION")
+        gatt = device.connectGatt(context, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        continuation.invokeOnCancellation {
+            pending.disarm(GattOp.Connect, continuation)
+            closeGatt()
         }
+    }
+
+    private suspend fun negotiateMtu(): Result<Int> = requestMtu()
+
+    private suspend fun awaitDiscovery() = await(GattOp.Discovery, "Service discovery") {
+        GattOutcomes.legacySubmitCode(requireGatt().discoverServices())
     }
 
     override suspend fun disconnect() {
@@ -216,11 +209,12 @@ class AndroidGattTransport(
 
     /**
      * Arms [op], submits it and suspends until the callback bridge completes it. A refused submit
-     * disarms the slot and fails at once, since no callback will come.
+     * disarms the slot and fails at once, since no callback will come. A cancelled wait frees its own.
      */
     private suspend fun <T> await(op: GattOp<T>, what: String, target: UUID? = null, submit: () -> Int): T =
         suspendCancellableCoroutine { continuation ->
             pending.arm(op, continuation, target)
+            continuation.invokeOnCancellation { pending.disarm(op, continuation) }
             val code = try {
                 submit()
             } catch (e: Exception) {
@@ -436,10 +430,7 @@ class AndroidGattTransport(
         characteristicUuid: UUID
     ): BluetoothGattCharacteristic {
         val service = requireGatt().getService(serviceUuid)
-            ?: throw GattCharacteristicNotFoundException(
-                serviceUuid,
-                "GATT service not found: $serviceUuid"
-            )
+            ?: throw GattServiceNotFoundException(serviceUuid)
         return service.getCharacteristic(characteristicUuid)
             ?: throw GattCharacteristicNotFoundException(characteristicUuid)
     }

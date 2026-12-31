@@ -4,6 +4,7 @@ import com.opensab.logging.Log
 import com.opensab.sab.protocol.projection.ActiveIndicator
 import com.opensab.sab.session.projection.ProjectionRejectedException
 import com.opensab.sab.session.projection.ProjectionTimeoutException
+import com.opensab.sab.session.projection.UnsupportedByClusterException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -132,8 +133,8 @@ class ProjectionMirror {
     /**
      * Mounts [page] with its navigation [trail]. The delivery resets to
      * [MirrorDelivery.InFlight] — a fresh frame is unacknowledged until the cluster answers — while
-     * the indicators and the modal carry over: neither is torn down by projecting a page, and
-     * `PopupManager.onRestoreBase` re-projects with the modal already dismissed. For [mount] see
+     * the indicators and the popup carry over: neither is torn down by projecting a page, and
+     * the engine re-projects with the popup already taken down. For [mount] see
      * [MirrorState.Projecting].
      */
     fun publishPage(page: MirrorPage, trail: List<String>, mount: Any = Unit): Long {
@@ -161,7 +162,7 @@ class ProjectionMirror {
     }
 
     /**
-     * Raises the modal layer over the page, or drops it with `null`. It is another drawing, so a touch
+     * Raises a popup over the page, or drops it with `null`. It is another drawing, so a touch
      * made on what was there before does not pass for one made on this.
      */
     fun publishPopUp(popUp: MirrorPopUp?) {
@@ -206,7 +207,7 @@ class ProjectionMirror {
 /**
  * Translates what `ScreenProjector.updateBaseScreen` returned into what the rider is shown about it.
  *
- * No silent default: anything the write path can throw beyond the two projection failures is a
+ * No silent default: anything the write path can throw beyond the projection failures is a
  * frame the cluster never acknowledged, which is exactly what [MirrorDelivery.TimedOut] means to
  * the rider — but it is logged rather than absorbed, because it is a case nobody enumerated.
  *
@@ -219,6 +220,7 @@ internal fun mirrorDeliveryOf(result: Result<*>, handoverConfirmed: Boolean = tr
     return when (error) {
         is ProjectionRejectedException -> MirrorDelivery.Rejected(error.status, error.errorPosition)
         is ProjectionTimeoutException -> MirrorDelivery.TimedOut
+        is UnsupportedByClusterException -> MirrorDelivery.IndicatorsOnly
         else -> {
             Log.w(error, "Frame write failed in a way the mirror has no state for")
             MirrorDelivery.TimedOut

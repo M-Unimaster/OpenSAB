@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -105,6 +106,76 @@ class SystemMediaControllerAdapterTest {
         assertEquals(1, sessions.skipNextCount)
         assertEquals(1, sessions.skipPrevCount)
     }
+
+    @Test
+    fun theHandleStillPausesAfterStop() = testScope.runTest {
+        val sessions = FakeMediaSessionSource()
+        val adapter = SystemMediaControllerAdapter(sessions, FakeVolumeSource(), favoriteRepository = null, appLauncher = null, appScanner = null, audioKeyDispatcher = null, applicationScope = null)
+        adapter.start(backgroundScope)
+        assertNull("nothing to pause", adapter.pauseHandle())
+        sessions.emit(playing())
+
+        val handle = checkNotNull(adapter.pauseHandle())
+        adapter.stop()
+        assertTrue(handle.isPlaying())
+        handle.pause()
+
+        assertEquals(1, sessions.pauseCount)
+    }
+
+    @Test
+    fun theHandleCancelsAPlayThatWasWaiting() = testScope.runTest {
+        val late = MutableSharedFlow<String?>()
+        val sessions = FakeMediaSessionSource()
+        val adapter = SystemMediaControllerAdapter(sessions, FakeVolumeSource(), favoriteRepository = object : FavoriteMediaRepository {
+            override val favoritePackage: Flow<String?> = late
+            override suspend fun setFavoritePackage(packageName: String?) = Unit
+        }, appLauncher = null, appScanner = null, audioKeyDispatcher = null, applicationScope = backgroundScope)
+        adapter.start(backgroundScope)
+        sessions.emit(playing())
+        adapter.play()
+
+        checkNotNull(adapter.pauseHandle()).pause()
+        advanceTimeBy(3_000)
+        runCurrent()
+
+        assertEquals(1, sessions.pauseCount)
+        assertEquals(0, sessions.playCount)
+    }
+
+    /** The music that a lost link paused was not in the favourite app, which has nothing to do with it. */
+    @Test
+    fun theHandleResumesItsOwnPlayerAndNeverTheFavourite() = testScope.runTest {
+        val sessions = FakeMediaSessionSource()
+        val launcher = FakeMediaAppLauncher()
+        val keys = FakeAudioKeyDispatcher()
+        val adapter = SystemMediaControllerAdapter(
+            sessions, FakeVolumeSource(), InMemoryFavoriteMediaRepository("com.spotify.music"),
+            launcher, appScanner = null, audioKeyDispatcher = keys, applicationScope = backgroundScope
+        )
+        adapter.start(backgroundScope)
+        sessions.emit(playing("com.google.android.apps.youtube.music"))
+
+        val handle = checkNotNull(adapter.pauseHandle())
+        adapter.stop()
+        handle.pause()
+        sessions.emit(playing("com.spotify.music").copy(status = PlaybackStatus.PAUSED))
+        adapter.start(backgroundScope)
+        handle.resume()
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf("com.google.android.apps.youtube.music"), sessions.resumed)
+        assertEquals("the favourite is not opened", 0, launcher.launchCount)
+        assertEquals("nor resumed", 0, sessions.playCount)
+        assertFalse(keys.dispatchedPlayKey)
+    }
+
+    private fun playing(packageName: String = "com.spotify.music") = MediaSessionSnapshot(
+        packageName = packageName,
+        metadata = TrackMetadata("Yesterday", "The Beatles"),
+        status = PlaybackStatus.PLAYING
+    )
 
     @Test
     fun togglePlayPausePausesWhilePlaying() = testScope.runTest {

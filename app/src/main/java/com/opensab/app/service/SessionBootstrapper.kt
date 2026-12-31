@@ -34,7 +34,7 @@ class SessionBootstrapper(
     private val claimTimeout: Duration
 ) {
 
-    private class Pending(val macAddress: String, val claim: CompletableJob)
+    private class Pending(val macAddress: String, val onlyIfFirst: Boolean, val claim: CompletableJob = Job())
 
     private val lock = Any()
     private var pending: Pending? = null
@@ -42,18 +42,27 @@ class SessionBootstrapper(
 
     /**
      * Completes once this claim is over: the START has left, from the activity or from the fallback,
-     * or a [disconnect] or a later [connect] dropped it. Waiting on it never cancels the fallback.
+     * or a later [connect] dropped it. Waiting on it never cancels the fallback.
      */
-    fun connect(macAddress: String): Job {
+    fun connect(macAddress: String): Job = Pending(macAddress, onlyIfFirst = false).also(::offer).claim
+
+    /**
+     * For a process that has just begun: whatever way the START leaves, it is still void if somebody
+     * has given an order meanwhile. False, and nothing changes, while another START waits here.
+     */
+    fun connectIfFirst(macAddress: String): Boolean = offer(Pending(macAddress, onlyIfFirst = true))
+
+    private fun offer(next: Pending): Boolean {
         if (!overlayGranted()) {
+            if (next.onlyIfFirst && synchronized(lock) { pending != null }) return false
             Log.i("No overlay permission, starting the session from the receiver without a microphone")
-            launcher.start(macAddress, SessionOrigin.RECEIVER)
-            return Job().apply { complete() }
+            start(next)
+            return true
         }
-        val claim = Job()
         synchronized(lock) {
+            if (next.onlyIfFirst && pending != null) return false
             takePending()?.claim?.complete()
-            pending = Pending(macAddress, claim)
+            pending = next
             fallback = scope.launch {
                 delay(claimTimeout)
                 takePending()?.let {
@@ -68,15 +77,10 @@ class SessionBootstrapper(
                 start(it)
             }
         }
-        return claim
+        return true
     }
 
-    fun disconnect() {
-        takePending()?.claim?.complete()
-        launcher.stop(SessionOrigin.RECEIVER)
-    }
-
-    /** Called by the resumed activity. False if the START already left, or was cancelled. */
+    /** Called by the resumed activity. False if the START already left. */
     fun startClaimed(): Boolean {
         val claimed = takePending() ?: return false
         Log.i("Bootstrap activity visible, starting the session with the app on top")
@@ -86,7 +90,11 @@ class SessionBootstrapper(
 
     private fun start(claimed: Pending) {
         try {
-            launcher.start(claimed.macAddress, SessionOrigin.RECEIVER)
+            if (claimed.onlyIfFirst) {
+                launcher.startIfFirst(claimed.macAddress, SessionOrigin.RECEIVER)
+            } else {
+                launcher.start(claimed.macAddress, SessionOrigin.RECEIVER)
+            }
         } finally {
             claimed.claim.complete()
         }

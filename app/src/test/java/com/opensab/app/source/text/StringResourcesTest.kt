@@ -11,6 +11,8 @@ import com.opensab.domain.speech.SpeechToken
 import com.opensab.domain.weather.WmoCaption
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,6 +50,10 @@ class StringResourcesTest {
 
     @Test
     fun everyRidingMenuLabelIsTranslated() = assertParity("riding_", floor = 15)
+
+    /** Nothing else on the screen tells why the dash shows no page, so an English line here explains nothing. */
+    @Test
+    fun everyLanguageWordsTheIndicatorsOnlyDash() = assertTranslated("riding_dash_indicators_only")
 
     @Test
     fun everyBackupLabelIsTranslated() = assertParity("backup_", floor = 40)
@@ -101,6 +107,54 @@ class StringResourcesTest {
         assertTrue("found only ${needed.size} help strings", needed.size >= 50)
         val missing = everyLanguage().flatMap { (dir, strings) -> needed.filter { it !in strings }.map { "$dir/$it" } }
         assertEquals(emptyList<String>(), missing.sorted())
+    }
+
+    /** Read at a glance on the road, while the link comes back. */
+    @Test
+    fun everyLanguageWordsTheRecovery() {
+        assertTranslated("dashboard_step_recovering_link", "dashboard_stop_reconnecting", "notification_reconnecting_text")
+    }
+
+    @Test
+    fun everyLanguageWordsTheResumeNotice() {
+        assertTranslated("resume_notice_title", "resume_notice_text")
+    }
+
+    @Test
+    fun everyLanguageNamesThePairedMotorcycles() {
+        assertTranslated("scan_bonded_motorcycles")
+    }
+
+    @Test
+    fun everyLanguageWordsPairingAgain() {
+        assertTranslated("scan_error_not_bonded", "connection_problem_pair_again")
+    }
+
+    @Test
+    fun everyLanguageWordsTheNavigationStrip() {
+        assertTranslated(
+            "settings_nav_strip_title",
+            "settings_nav_strip_always", "settings_nav_strip_when_needed", "settings_nav_strip_off",
+            "settings_nav_strip_always_desc", "settings_nav_strip_when_needed_desc", "settings_nav_strip_off_desc"
+        )
+    }
+
+    @Test
+    fun everyLanguageWordsTheWelcomeSetting() {
+        assertTranslated(
+            "settings_welcome_title",
+            "settings_welcome_off", "settings_welcome_on_timeout", "settings_welcome_before_request",
+            "settings_welcome_off_desc", "settings_welcome_on_timeout_desc", "settings_welcome_before_request_desc"
+        )
+    }
+
+    /** It takes ten when the cluster is greeted, so the description names no figure. */
+    @Test
+    fun noLanguagePromisesFiveSecondsForTheBlindProjection() {
+        for ((dir, strings) in everyLanguage()) {
+            val description = strings.getValue("settings_project_without_grant_desc")
+            assertFalse("$dir: $description", '5' in description)
+        }
     }
 
     /** The rider of a four-way pad hears where to press, and nobody hears a raw placeholder. */
@@ -243,6 +297,19 @@ class StringResourcesTest {
         assertTrue("found only ${en.size} $prefix strings", en.size >= floor)
         assertEquals("only in English", emptyList<String>(), (en - es).sorted())
         assertEquals("only in Spanish", emptyList<String>(), (es - en).sorted())
+    }
+
+    /** Every one of the six languages has its own words for each of [names]. */
+    private fun assertTranslated(vararg names: String) {
+        val languages = everyLanguage()
+        assertEquals(6, languages.size)
+        for (name in names) {
+            val english = languages.getValue("values")[name]
+            for ((dir, strings) in languages) {
+                assertFalse("$dir/$name", strings[name].isNullOrBlank())
+                if (dir != "values") assertNotEquals("$dir/$name", english, strings[name])
+            }
+        }
     }
 
     private fun names(file: File): Set<String> =

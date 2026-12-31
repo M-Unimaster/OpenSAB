@@ -4,6 +4,7 @@ import com.opensab.app.ui.backup.idleLocalBackup
 import com.opensab.app.source.ride.IdleRideRecorder
 import com.opensab.cluster.NoInterruptions
 import com.opensab.app.di.OrchestratorModule
+import com.opensab.cluster.speech.ListeningMonitor
 import com.opensab.domain.audio.NoAudioFocus
 import com.opensab.app.source.music.InMemoryFavoriteMediaRepository
 import com.opensab.cluster.BaseStateManager
@@ -24,6 +25,7 @@ import com.opensab.domain.audio.FakeHeadsetPresence
 import com.opensab.domain.audio.NoCuePlayer
 import com.opensab.domain.call.CallNotificationBus
 import com.opensab.domain.call.DefaultCallManager
+import com.opensab.domain.connectivity.ConnectivitySource
 import com.opensab.domain.music.DefaultMusicManager
 import com.opensab.domain.music.MockMediaControllerAdapter
 import com.opensab.domain.nav.DefaultNavigationManager
@@ -67,6 +69,7 @@ import com.opensab.sab.session.vehicle.InMemoryVehicleRepository
 import com.opensab.sab.session.vehicle.VehicleCapabilitiesHolder
 import com.opensab.sab.session.vehicle.VehicleInfoReader
 import com.opensab.sab.session.vehicle.VehicleRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -138,6 +141,7 @@ internal fun TestScope.sessionIntegrationRig(
     )
 
     val liveLinkHolder = LiveSessionLinkHolder()
+    val sabModeRetry = SabModeRetry()
     val pipeline = DefaultSessionPipeline(
         sessionManager = sessionManager,
         vehicleReader = vehicleReader,
@@ -148,7 +152,7 @@ internal fun TestScope.sessionIntegrationRig(
         capabilitiesHolder = capabilitiesHolder,
         controlPointGateway = controlPointGateway,
         sabModeWatchdog = sabModeWatchdog,
-        sabModeRetry = SabModeRetry(),
+        sabModeRetry = sabModeRetry,
         onSabModeNotGranted = projectionMirror::publishGrantOverdue,
         sabModeFallbacks = { SabModeFallbacks() },
         activeIndicatorsPublisher = indicators,
@@ -178,7 +182,13 @@ internal fun TestScope.sessionIntegrationRig(
             navManager = navManager,
             callManager = callManager,
             messageSource = messageSource,
-            activeIndicators = indicators
+            activeIndicators = indicators,
+            connectivity = object : ConnectivitySource {
+                override val isOnline = MutableStateFlow(true)
+            },
+            sabModeRetry = sabModeRetry,
+            listening = ListeningMonitor(),
+            capabilities = capabilitiesHolder
         ),
         vehicleRepository = vehicleRepository,
         settingsRepository = FakeSettingsRepository(),
@@ -222,6 +232,18 @@ internal fun TestScope.sessionIntegrationRig(
             positionSource = { kotlinx.coroutines.flow.emptyFlow() },
         ),
         garageExecutionGate = com.opensab.cluster.garage.garageGate(),
+        callPopUp = OrchestratorModule.provideCallPopUpSource(
+            callManager = callManager,
+            telecom = callManager,
+            settingsRepository = FakeSettingsRepository(),
+            inputDispatcher = inputDispatcher,
+            sabModeRetry = sabModeRetry,
+            capabilities = capabilitiesHolder,
+            baseStateManager = baseStateManager,
+            handover = coordinator,
+            copy = englishClusterText,
+        ),
+        voicePopUp = OrchestratorModule.provideVoicePopUpSource(ListeningMonitor(), capabilitiesHolder, baseStateManager, englishClusterText),
     )
     return SessionIntegrationRig(pipeline, coordinator, participants, backgroundScope.coroutineContext, testScheduler)
 }

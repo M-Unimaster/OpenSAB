@@ -81,6 +81,7 @@
     <string name="scan_button_start">Cerca moto</string>
     <string name="scan_button_stop">Interrompi ricerca</string>
     <string name="scan_saved_motorcycles">Moto salvate (%1$d)</string>
+    <string name="scan_bonded_motorcycles">Già associate a questo telefono</string>
     <string name="scan_nearby_devices">Dispositivi vicini (%1$d)</string>
     <string name="scan_searching_placeholder">Ricerca di cruscotti Honda BTU…</string>
     <string name="scan_idle_placeholder">Tocca «Cerca moto» per trovare le moto vicine</string>
@@ -93,12 +94,21 @@
     <string name="scan_error_bond_failed">Impossibile associare la moto. Controlla che sia accesa e in modalità associazione.</string>
     <string name="scan_error_bond_failed_detail">%1$s. Elimina la moto dalle impostazioni Bluetooth e riprova.</string>
     <string name="scan_error_bond_timeout">L\'associazione con la moto non è stata completata. Accetta la richiesta sul telefono e controlla che il cruscotto sia acceso.</string>
+    <string name="scan_error_not_bonded">Questo telefono non è più associato alla moto</string>
     <string name="scan_error_transport_unreachable">Moto non raggiungibile. Controlla che sia accesa e a portata.</string>
+    <string name="scan_error_cluster_reset_required">La moto è collegata a un\'altra installazione. Elimina il telefono nel menu Bluetooth del cruscotto, rimuovi la moto dalle impostazioni Bluetooth di Android e rifai l\'associazione.</string>
+    <string name="scan_error_security_key_rejected">La moto non ha accettato la chiave salvata. Spegni e riaccendi il quadro e riprova. Se succede ancora, elimina il telefono nel menu Bluetooth del cruscotto e rifai l\'associazione.</string>
+    <string name="scan_error_handlebar_rejected">La moto non ha accettato i comandi al manubrio. Spegni e riaccendi il quadro e riprova.</string>
     <string name="scan_error_pipeline_failed">Connessione non riuscita. Riprova.</string>
     <string name="scan_error_pipeline_failed_detail">Connessione non riuscita: %1$s</string>
+    <string name="connection_problem_title">Connessione con %1$s non riuscita</string>
+    <string name="connection_problem_open_bluetooth">Apri impostazioni Bluetooth</string>
+    <string name="connection_problem_retry">Riprova</string>
+    <string name="connection_problem_pair_again">Associa di nuovo</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_disconnect_button">Disconnetti dalla moto</string>
+    <string name="dashboard_stop_reconnecting">Interrompi la riconnessione</string>
     <string name="dashboard_status_connected">Connessa</string>
     <string name="dashboard_status_disconnected">Non connessa</string>
     <string name="dashboard_options">Opzioni della moto</string>
@@ -114,6 +124,7 @@
     <string name="dashboard_step_running_assignment">Preparazione dei comandi al manubrio…</string>
     <string name="dashboard_step_starting_adapters">Quasi pronto…</string>
     <string name="dashboard_step_waiting_to_retry">Connessione non riuscita, nuovo tentativo</string>
+    <string name="dashboard_step_recovering_link">Riconnessione alla moto</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Impostazioni</string>
@@ -182,7 +193,7 @@
     <string name="settings_auto_connect_title">Connessione automatica alla moto</string>
     <string name="settings_auto_connect_desc">Avvia la connessione appena rileva il collegamento Bluetooth Honda</string>
     <string name="settings_auto_disconnect_title">Disconnessione automatica allo spegnimento</string>
-    <string name="settings_auto_disconnect_desc">Ferma il servizio in background quando si perde il collegamento con la moto</string>
+    <string name="settings_auto_disconnect_desc">Se la moto si spegne, chiude la sessione dopo un minuto di tentativi</string>
     <string name="riding_profile_title">Profilo di guida</string>
     <string name="riding_profile_desc">Propone impostazioni in base a come porti il telefono</string>
     <string name="riding_profile_mount">Supporto</string>
@@ -198,7 +209,7 @@
     <string name="settings_sab_mode_wait_title">Attesa dello schermo del cruscotto</string>
     <string name="settings_sab_mode_wait_desc">Quanto aspetta l\'app che il cruscotto ceda lo schermo prima di segnalare che non l\'ha fatto</string>
     <string name="settings_reset_keys_title">Reimposta le chiavi di sessione</string>
-    <string name="settings_reset_keys_desc">Elimina le chiavi di sessione salvate. La moto potrebbe rifiutare la connessione finché non reimposti anche la sua associazione</string>
+    <string name="settings_reset_keys_desc">Elimina le chiavi di sessione salvate. La moto potrebbe rifiutare la connessione finché non reimposti anche la sua associazione. Sono incluse le chiavi delle moto dimenticate</string>
 
     <string name="settings_category_paired_vehicles">Moto associate (%1$d)</string>
     <string name="settings_no_paired_vehicles">Ancora nessuna moto salvata. Connettiti a una moto per salvarne il profilo.</string>
@@ -257,6 +268,13 @@
     <string name="settings_category_navigation">Navigazione e GPS (indicazioni stradali)</string>
     <string name="settings_intercept_gps_title">Leggi le notifiche GPS</string>
     <string name="settings_intercept_gps_desc">Porta sul cruscotto le indicazioni di Google Maps, Organic Maps, CoMaps e OsmAnd. Anche di calimoto, verificato solo con notifiche in inglese</string>
+    <string name="settings_nav_strip_title">Prossima svolta nelle altre pagine</string>
+    <string name="settings_nav_strip_always">Sempre</string>
+    <string name="settings_nav_strip_when_needed">Nuove</string>
+    <string name="settings_nav_strip_off">No</string>
+    <string name="settings_nav_strip_always_desc">Mantiene la prossima svolta in basso sul cruscotto durante la guida</string>
+    <string name="settings_nav_strip_when_needed_desc">Mostra ogni nuova svolta per un minuto</string>
+    <string name="settings_nav_strip_off_desc">Mostra le svolte solo nella pagina di navigazione</string>
     <string name="gpx_route_title">Segui un percorso GPX</string>
     <string name="gpx_route_desc">Scegli un file .gpx e il cruscotto mostra la distanza e la direzione del punto successivo, senza altre app. Non indica le svolte, e un\'app di navigazione che sta guidando ha la precedenza.</string>
     <string name="gpx_route_pick">Scegli file</string>
@@ -392,7 +410,14 @@
     <string name="settings_sab_mode_rerequest_title">Richiedi a ogni HU_MODE</string>
     <string name="settings_sab_mode_rerequest_desc">Sperimentale. Durante la connessione richiede lo schermo ogni volta che il cruscotto comunica la sua modalità, finché non lo cede o passano 5 secondi. Vale dalla prossima connessione</string>
     <string name="settings_project_without_grant_title">Proietta senza conferma</string>
-    <string name="settings_project_without_grant_desc">Sperimentale. Se il cruscotto non ha confermato la cessione entro 5 secondi dalla connessione, invia comunque le schermate. Ciò che mostra l\'app potrebbe non corrispondere al cruscotto. Vale dalla prossima connessione</string>
+    <string name="settings_project_without_grant_desc">Sperimentale. Se il cruscotto non conferma entro la fine dell\'attesa iniziale, invia comunque le schermate. Ciò che mostra l\'app può non corrispondere al cruscotto. Vale dalla prossima connessione</string>
+    <string name="settings_welcome_title">Schermata di benvenuto</string>
+    <string name="settings_welcome_off">No</string>
+    <string name="settings_welcome_on_timeout">Se serve</string>
+    <string name="settings_welcome_before_request">Sempre</string>
+    <string name="settings_welcome_off_desc">Chiede solo lo schermo. Vale dalla prossima connessione</string>
+    <string name="settings_welcome_on_timeout_desc">Se il cruscotto non cede lo schermo entro 5 secondi, invia un benvenuto e lo richiede. Vale dalla prossima connessione</string>
+    <string name="settings_welcome_before_request_desc">Sperimentale. Invia un benvenuto prima di chiedere lo schermo. Vale dalla prossima connessione</string>
     <string name="settings_app_version_title">Versione di OpenSAB</string>
     <string name="settings_app_version_desc">%1$s (Open Source Honda SAB)</string>
     <string name="settings_clean_room_badge">Clean room</string>
@@ -407,10 +432,12 @@
 
     <!-- Dialogs & Actions -->
     <string name="dialog_forget_vehicle_title">Eliminare la moto?</string>
-    <string name="dialog_forget_vehicle_desc">Vuoi davvero eliminare il profilo di %1$s (%2$s)? Dovrai rifare l\'associazione.</string>
+    <string name="dialog_forget_vehicle_desc">Eliminare il profilo di %1$s (%2$s)? La chiave di sicurezza viene conservata, così puoi aggiungerla di nuovo senza reimpostare il cruscotto.</string>
+    <string name="dialog_forget_vehicle_erase_key">Elimina anche la chiave di sicurezza</string>
+    <string name="dialog_forget_vehicle_erase_key_warning">Dovrai reimpostare la connessione sul cruscotto</string>
     <string name="dialog_action_forget">Elimina</string>
     <string name="dialog_reset_keys_title">Reimpostare le chiavi di sessione?</string>
-    <string name="dialog_reset_keys_desc">Elimina le chiavi di sessione salvate per tutte le moto. Un nuovo scambio di chiavi avviene solo se è la moto a chiederlo: se conserva ancora la sua parte della chiave, potrebbe rifiutare la connessione finché non reimposti la sua associazione.</string>
+    <string name="dialog_reset_keys_desc">Elimina le chiavi di sessione salvate per tutte le moto. Un nuovo scambio di chiavi avviene solo se è la moto a chiederlo: se conserva ancora la sua parte della chiave, potrebbe rifiutare la connessione finché non reimposti la sua associazione. Sono incluse le chiavi delle moto dimenticate.</string>
     <string name="dialog_action_reset_keys">Reimposta chiavi</string>
     <string name="dialog_reset_defaults_title">Ripristinare i valori predefiniti?</string>
     <string name="dialog_reset_defaults_desc">Tutte le preferenze dell\'app torneranno ai valori di fabbrica.</string>
@@ -468,6 +495,9 @@
     <string name="notification_channel_name">Collegamento OpenSAB con la moto</string>
     <string name="notification_channel_desc">Mostra sempre lo stato della connessione con la tua moto</string>
     <string name="notification_connecting_text">Connessione alla moto…</string>
+    <string name="notification_reconnecting_text">Riconnessione alla moto</string>
+    <string name="resume_notice_title">Moto connessa</string>
+    <string name="resume_notice_text">Tocca per riprendere</string>
     <string name="notification_connected_text">Connesso alla moto Honda</string>
     <string name="notification_title">OpenSAB connesso</string>
 
@@ -542,6 +572,7 @@
     <string name="riding_dash_from_handlebar">Oppure tieni premuta la destra sul manubrio per qualche secondo per entrare in OpenSAB</string>
     <string name="riding_dash_unconfirmed">Il cruscotto non ha confermato che sta mostrando questo menu</string>
     <string name="riding_dash_behind">Il cruscotto potrebbe mostrare ancora la pagina precedente</string>
+    <string name="riding_dash_indicators_only">Questo cruscotto mostra solo gli indicatori</string>
     <string name="riding_arrival">Arrivo %1$s</string>
     <string name="riding_muted">Audio disattivato</string>
     <string name="riding_call_ringing">Chiamata in arrivo</string>
@@ -590,8 +621,8 @@
     <string name="speech_root_navigation_help">Premi %1$s per aprire la ricerca della destinazione.</string>
     <string name="speech_root_navigation_guiding">Navigazione, guida in corso</string>
     <string name="speech_root_navigation_guiding_help">Premi %1$s per aprire la navigazione.</string>
-    <string name="speech_root_stop_navigation">Ferma navigazione</string>
-    <string name="speech_root_stop_navigation_help">Premi %1$s per terminare il percorso.</string>
+    <string name="speech_nav_stop">Ferma navigazione</string>
+    <string name="speech_nav_stop_help">Premi %1$s per terminare il percorso.</string>
     <string name="speech_root_call">Telefono</string>
     <string name="speech_root_call_help">Premi %1$s per aprire il menu delle chiamate.</string>
     <string name="speech_root_message_unread">Messaggi, messaggio di %1$s</string>
@@ -693,7 +724,8 @@
     <string name="speech_help_volume_without_arrows">Premi %1$s per togliere l\'audio, o %2$s per tornare.</string>
     <string name="speech_help_volume_muted_without_arrows">Premi %1$s per riattivare l\'audio, o %2$s per tornare.</string>
     <string name="speech_help_weather_no_data">Ancora nessun dato. Premi %1$s per richiederlo, o %2$s per tornare.</string>
-    <string name="speech_help_navigation">Premi %1$s per sentire l\'indicazione, o %2$s per tornare. %5$s e %6$s, volume.</string>
+    <string name="speech_help_navigation">Premi %1$s per sentire l\'indicazione, o %2$s per tornare. %5$s e %6$s, opzione per terminare il percorso.</string>
+    <string name="speech_help_navigation_without_stop">Premi %1$s per sentire l\'indicazione, o %2$s per tornare.</string>
     <string name="speech_help_leave">Premi %2$s per tornare.</string>
     <string name="speech_help_list">%5$s e %6$s per spostarti. Premi %2$s per tornare.</string>
     <string name="speech_help_voice_results">%5$s e %6$s per vederne altri. Premi %2$s per ripetere il nome.</string>
@@ -843,6 +875,8 @@
     <string name="cluster_listen_open_app">Apri OpenSAB (microfono)</string>
     <string name="cluster_loading">Caricamento</string>
     <string name="cluster_music_error">Errore dell\'app</string>
+    <string name="cluster_welcome_connecting">Connessione</string>
+    <string name="cluster_call_incoming">Chiamata in arrivo</string>
     <string name="cluster_header_ride">Giro</string>
     <string name="cluster_ride_recording">Registrazione</string>
     <string name="cluster_ride_paused">In pausa</string>

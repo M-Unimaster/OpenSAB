@@ -11,6 +11,7 @@ import com.opensab.cluster.mirror.ProjectionMirror
 import com.opensab.domain.audio.NoCuePlayer
 import com.opensab.domain.nav.ManeuverType
 import com.opensab.domain.nav.NavInstruction
+import com.opensab.domain.settings.NavigationStripMode
 import com.opensab.sab.protocol.assignment.ColorId
 import com.opensab.sab.protocol.assignment.FunctionId
 import com.opensab.sab.protocol.input.DashboardMode
@@ -23,8 +24,11 @@ import com.opensab.sab.protocol.vehicle.SwitchType
 import com.opensab.sab.protocol.vehicle.VehicleInformation
 import com.opensab.sab.session.input.FakeInputDispatcher
 import com.opensab.sab.session.projection.ActiveIndicatorsPublisher
+import com.opensab.sab.session.projection.PopUpContent
+import com.opensab.sab.session.projection.PopUpFunction
+import com.opensab.sab.session.projection.ProjectionRejectedException
+import com.opensab.sab.session.projection.ProjectionSupersededException
 import com.opensab.sab.session.projection.ProjectionTimeoutException
-import com.opensab.sab.session.projection.QueuedPopUp
 import com.opensab.sab.session.projection.RecordingScreenProjector
 import com.opensab.sab.session.projection.ScreenProjector
 import com.opensab.sab.session.vehicle.ClusterDisplay
@@ -43,7 +47,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,6 +58,7 @@ class NavigationStripTest {
     private val recorder = RecordingScreenProjector()
     private val input = FakeInputDispatcher()
     private val instruction = MutableStateFlow<NavInstruction?>(null)
+    private val mode = MutableStateFlow(NavigationStripMode.ALWAYS)
     private val holder = VehicleCapabilitiesHolder()
     private val interrupts = object : InterruptSource {
         override val interrupting = MutableStateFlow<PageProvider?>(null)
@@ -61,6 +66,9 @@ class NavigationStripTest {
 
     /** Set to hold the base frames, as a cluster slow to answer does. */
     private var baseGate: CompletableDeferred<Unit>? = null
+
+    /** Set to hold the strips once written. It ends each one with the cause it is given, or accepts it. */
+    private var stripGate: CompletableDeferred<Throwable?>? = null
 
     /** What reached the cluster, in the order each write was let through. */
     private val order = mutableListOf<String>()
@@ -72,14 +80,15 @@ class NavigationStripTest {
             return recorder.updateBaseScreen(frame)
         }
 
-        override suspend fun showBottomStrip(frame: ProjectionFrame.PopUp): Result<Receipt> {
+        override suspend fun showPopUp(function: PopUpFunction, content: PopUpContent): Result<Receipt> {
             order += "strip"
-            return recorder.showBottomStrip(frame)
+            val accepted = recorder.showPopUp(function, content)
+            return stripGate?.await()?.let { Result.failure(it) } ?: accepted
         }
 
-        override suspend fun clearBottomStrip(): Result<Receipt> {
+        override suspend fun clearPopUp(): Result<Receipt> {
             order += "clear"
-            return recorder.clearBottomStrip()
+            return recorder.clearPopUp()
         }
     }
 
@@ -114,7 +123,8 @@ class NavigationStripTest {
         interruptSource = interrupts,
         pageVoice = null,
         cuePlayer = NoCuePlayer,
-        navInstruction = instruction
+        navInstruction = instruction,
+        navigationStripMode = mode
     )
 
     private fun turn(
@@ -124,6 +134,8 @@ class NavigationStripTest {
         title: String = "Turn right",
         timestamp: Long = 1L
     ) = NavInstruction(title, street, distance, maneuver, timestamp = timestamp)
+
+    private val notice = PopUpContent("Hi", ColorId.GREY_LIGHT)
 
     private suspend fun TestScope.ride(scope: CoroutineScope = backgroundScope) {
         engine.start(input, scope)
@@ -141,19 +153,20 @@ class NavigationStripTest {
         runCurrent()
     }
 
-    private val texts get() = recorder.strips.map { it?.text }
+    private val strips get() = recorder.shownPopUps
+    private val texts get() = strips.map { it?.second?.text }
 
     @Test
     fun `the next turn goes under the root menu with its arrow, its distance and its street`() = runTest {
         ride()
         guide(turn())
 
-        val strip = recorder.strips.single()!!
-        assertEquals(IconId.DA_TURN_RIGHT, strip.iconId)
+        val (function, strip) = strips.single()!!
+        assertEquals(PopUpFunction.NAVIGATION, function)
+        assertEquals(IconId.DA_TURN_RIGHT, strip.icon)
         assertEquals("200 m - Calle Mayor", strip.text)
-        assertEquals(ColorId.GREEN_DARK, strip.bgColorId)
-        assertEquals("no buttons: it takes no presses", IconId.IC_NONE, strip.leftActionIconId)
-        assertTrue(strip.requestId > 0)
+        assertEquals(ColorId.GREEN, strip.background)
+        assertEquals("no buttons: it takes no presses", null, strip.left)
     }
 
     @Test
@@ -164,7 +177,7 @@ class NavigationStripTest {
         input.enterMode(DashboardMode.HU_MODE)
         runCurrent()
 
-        assertEquals(emptyList<ProjectionFrame.PopUp?>(), recorder.strips)
+        assertEquals(emptyList<Any?>(), strips)
     }
 
     @Test
@@ -187,7 +200,7 @@ class NavigationStripTest {
         guide(turn("90 m", maneuver = ManeuverType.TURN_LEFT))
 
         assertEquals(listOf("200 m - Calle Mayor", "150 m - Calle Mayor", "90 m - Calle Mayor"), texts)
-        assertEquals(IconId.DA_TURN_LEFT, recorder.strips.last()?.iconId)
+        assertEquals(IconId.DA_TURN_LEFT, strips.last()?.second?.icon)
         assertEquals(pages, recorder.frames.size)
     }
 
@@ -197,7 +210,7 @@ class NavigationStripTest {
         guide(turn(timestamp = 1))
         guide(turn(timestamp = 2))
 
-        assertEquals(1, recorder.strips.size)
+        assertEquals(1, strips.size)
     }
 
     @Test
@@ -258,8 +271,7 @@ class NavigationStripTest {
         guide(turn(maneuver = ManeuverType.UNKNOWN, street = ""))
         guide(turn(distance = ""))
 
-        assertEquals(IconId.IC_NONE, recorder.strips.first()?.iconId)
-        assertNull(recorder.strips.first()?.iconTintColorId)
+        assertEquals(IconId.IC_NONE, strips.first()?.second?.icon)
         assertEquals(listOf("200 m", "Turn right - Calle Mayor"), texts)
     }
 
@@ -278,7 +290,7 @@ class NavigationStripTest {
         ride()
         guide(turn(distance = "", street = "", title = ""))
 
-        assertEquals(emptyList<ProjectionFrame.PopUp?>(), recorder.strips)
+        assertEquals(emptyList<Any?>(), strips)
     }
 
     @Test
@@ -289,7 +301,7 @@ class NavigationStripTest {
         holder.adopt(vehicle(ClusterDisplay.COLOR, capability = 0x05))
         runCurrent()
 
-        assertEquals(emptyList<ProjectionFrame.PopUp?>(), recorder.strips)
+        assertEquals(emptyList<Any?>(), strips)
     }
 
     @Test
@@ -315,7 +327,7 @@ class NavigationStripTest {
         runCurrent()
 
         assertEquals("200 m - Calle Mayor", texts.last())
-        assertTrue(recorder.strips.size > 1)
+        assertTrue(strips.size > 1)
     }
 
     @Test
@@ -382,6 +394,22 @@ class NavigationStripTest {
         assertEquals(listOf("200 m - Calle Mayor", null), texts)
     }
 
+    @Test
+    fun `a strip the farewell cleared is no longer pending on that motorcycle`() = runTest {
+        val vehicle = vehicle(ClusterDisplay.COLOR, capability = 0x07)
+        rideAndDrop(vehicle)
+        guide(null)
+        assertTrue(engine.bottomBandMayBeUpOn(MAC))
+        assertFalse(engine.bottomBandMayBeUpOn(OTHER_MAC))
+
+        engine.onBottomBandCleared(MAC)
+        assertFalse(engine.bottomBandMayBeUpOn(MAC))
+        holder.adopt(vehicle)
+        ride()
+
+        assertEquals(listOf("200 m - Calle Mayor"), texts)
+    }
+
     private suspend fun TestScope.rideAndDrop(vehicle: KnownVehicle) {
         val session = backgroundScope + Job()
         holder.adopt(vehicle)
@@ -399,27 +427,132 @@ class NavigationStripTest {
     }
 
     @Test
-    fun `a clearing the cluster did not answer is tried again`() = runTest {
+    fun `a clearing the cluster did not answer is tried again on the next change`() = runTest {
         ride()
         guide(turn())
-        recorder.failStripWith = ProjectionTimeoutException("no Receipt")
+        recorder.failPopUpWith = ProjectionTimeoutException("no Receipt")
         guide(null)
-        recorder.failStripWith = null
+        recorder.failPopUpWith = null
         advanceTimeBy(5_000)
         runCurrent()
+        assertEquals("whoever writes it has asked already", listOf("200 m - Calle Mayor", null), texts)
 
+        press(FunctionId.NEXT)
+        press(FunctionId.BACK)
         assertEquals(listOf("200 m - Calle Mayor", null, null), texts)
     }
 
     @Test
-    fun `a turn the cluster refuses is not tried for ever`() = runTest {
+    fun `a turn the cluster refuses is not tried for ever`() {
+        for (cause in listOf(ProjectionTimeoutException("no Receipt"), ProjectionRejectedException(0x0C))) runTest {
+            ride()
+            recorder.shownPopUps.clear()
+            recorder.failPopUpWith = cause
+            guide(turn())
+            advanceTimeBy(600_000)
+            runCurrent()
+
+            assertEquals("$cause", 1, strips.size)
+            recorder.failPopUpWith = null
+            engine.stop()
+            instruction.value = null
+        }
+    }
+
+    /** The link is at fault there, and not the strip. */
+    @Test
+    fun `a write that failed is tried three times, one second apart`() = runTest {
         ride()
-        recorder.failStripWith = ProjectionTimeoutException("no Receipt")
+        recorder.failPopUpWith = IllegalStateException("GATT refused the write")
         guide(turn())
+        assertEquals(1, strips.size)
+        advanceTimeBy(1_001)
+        assertEquals(2, strips.size)
+        advanceTimeBy(1_000)
+        assertEquals(3, strips.size)
         advanceTimeBy(600_000)
         runCurrent()
 
-        assertEquals(3, recorder.strips.size)
+        assertEquals(3, strips.size)
+    }
+
+    @Test
+    fun `a new turn supersedes the one being written`() = runTest {
+        ride()
+        stripGate = CompletableDeferred()
+        guide(turn("200 m"))
+        guide(turn("100 m"))
+
+        assertEquals(1, recorder.supersededPopUps)
+    }
+
+    @Test
+    fun `with nothing being written it supersedes nothing`() = runTest {
+        instruction.value = turn("300 m")
+        ride()
+        guide(turn("200 m"))
+        guide(turn("100 m"))
+
+        assertEquals(3, strips.size)
+        assertEquals(0, recorder.supersededPopUps)
+    }
+
+    /** The strip was still waiting for the page when the turn changed, so what goes out is the new one. */
+    @Test
+    fun `the turn that is already the new one is not superseded`() = runTest {
+        ride()
+        val page = CompletableDeferred<Unit>().also { baseGate = it }
+        engine.invalidate()
+        guide(turn("200 m"))
+        stripGate = CompletableDeferred()
+        instruction.value = turn("100 m")
+        page.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("100 m - Calle Mayor"), texts)
+        assertEquals(0, recorder.supersededPopUps)
+    }
+
+    @Test
+    fun `the same text again supersedes nothing`() = runTest {
+        ride()
+        stripGate = CompletableDeferred()
+        guide(turn(timestamp = 1L))
+        guide(turn(timestamp = 2L))
+
+        assertEquals(0, recorder.supersededPopUps)
+    }
+
+    @Test
+    fun `turns that change during a resend leave only the last one`() = runTest {
+        ride()
+        val first = CompletableDeferred<Throwable?>().also { stripGate = it }
+        guide(turn("300 m"))
+        guide(turn("200 m"))
+        guide(turn("100 m"))
+        stripGate = null
+        first.complete(ProjectionSupersededException("out of date"))
+        runCurrent()
+        assertEquals(listOf("300 m - Calle Mayor", "100 m - Calle Mayor"), texts)
+
+        guide(turn("100 m", timestamp = 2L))
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(2, strips.size)
+    }
+
+    @Test
+    fun `a popup waiting behind the strip is still written`() = runTest {
+        ride()
+        val strip = CompletableDeferred<Throwable?>().also { stripGate = it }
+        guide(turn("200 m"))
+        engine.popUpBand.show(PopUpFunction.VOICE_INPUT, notice)
+        guide(turn("100 m"))
+        stripGate = null
+        strip.complete(null)
+        runCurrent()
+
+        assertEquals(listOf("200 m - Calle Mayor", "Hi"), texts)
     }
 
     /** The write goes out before its Receipt, so the cluster may be showing the turn it never confirmed. */
@@ -427,29 +560,109 @@ class NavigationStripTest {
     fun `a turn is written again when the one after it was never confirmed`() = runTest {
         ride()
         guide(turn("200 m"))
-        recorder.failStripWith = ProjectionTimeoutException("no Receipt")
+        recorder.failPopUpWith = ProjectionTimeoutException("no Receipt")
         guide(turn("100 m"))
         advanceTimeBy(5_000)
-        recorder.failStripWith = null
+        recorder.failPopUpWith = null
         guide(turn("200 m"))
 
-        val unconfirmed = List(3) { "100 m - Calle Mayor" }
-        assertEquals(listOf("200 m - Calle Mayor") + unconfirmed + "200 m - Calle Mayor", texts)
+        assertEquals(listOf("200 m - Calle Mayor", "100 m - Calle Mayor", "200 m - Calle Mayor"), texts)
     }
 
-    /** Both use the one slot the cluster has. */
+    /** Both use the one place the cluster has. */
     @Test
     fun `a popup takes the place and the turn comes back after it`() = runTest {
         ride()
         guide(turn("200 m"))
-        engine.popupManager.post(QueuedPopUp(id = "p", message = "Hi", icon = IconId.DA_TURN_LEFT))
+        engine.popUpBand.show(PopUpFunction.VOICE_INPUT, notice)
         engine.invalidate()
         guide(turn("100 m"))
-        assertEquals("nothing may be written over the popup, nor clear it", listOf("200 m - Calle Mayor"), texts)
+        assertEquals("nothing may be written over the popup, nor clear it", listOf("200 m - Calle Mayor", "Hi"), texts)
 
-        engine.popupManager.dismissActive()
+        engine.popUpBand.withdraw(PopUpFunction.VOICE_INPUT)
         runCurrent()
-        assertEquals(listOf("200 m - Calle Mayor", "100 m - Calle Mayor"), texts)
+        assertEquals(listOf("200 m - Calle Mayor", "Hi", "100 m - Calle Mayor"), texts)
+    }
+
+    private fun TestScope.passSeconds(seconds: Int) {
+        advanceTimeBy(seconds * 1_000L)
+        runCurrent()
+    }
+
+    @Test
+    fun `when needed it goes a minute after the last new turn`() = runTest {
+        mode.value = NavigationStripMode.WHEN_NEEDED
+        ride()
+        guide(turn())
+        passSeconds(59)
+        assertEquals(listOf("200 m - Calle Mayor"), texts)
+
+        passSeconds(1)
+        assertEquals(listOf("200 m - Calle Mayor", null), texts)
+    }
+
+    @Test
+    fun `when needed a shorter distance does not start the minute again`() = runTest {
+        mode.value = NavigationStripMode.WHEN_NEEDED
+        ride()
+        guide(turn("200 m"))
+        passSeconds(30)
+        guide(turn("150 m"))
+        assertEquals("150 m - Calle Mayor", texts.last())
+
+        passSeconds(30)
+        assertEquals(listOf("200 m - Calle Mayor", "150 m - Calle Mayor", null), texts)
+        guide(turn("100 m"))
+        assertEquals("nor bring it back", 3, texts.size)
+    }
+
+    @Test
+    fun `when needed another street brings it back`() = runTest {
+        mode.value = NavigationStripMode.WHEN_NEEDED
+        ride()
+        guide(turn())
+        passSeconds(60)
+        guide(turn(street = "Gran Via"))
+
+        assertEquals(listOf("200 m - Calle Mayor", null, "200 m - Gran Via"), texts)
+    }
+
+    @Test
+    fun `when needed coming back from another page does not start the minute again`() = runTest {
+        mode.value = NavigationStripMode.WHEN_NEEDED
+        ride()
+        guide(turn())
+        passSeconds(20)
+        press(FunctionId.NEXT)
+        passSeconds(20)
+        press(FunctionId.BACK)
+        assertEquals(listOf("200 m - Calle Mayor", null, "200 m - Calle Mayor"), texts)
+
+        passSeconds(20)
+        assertEquals(listOf("200 m - Calle Mayor", null, "200 m - Calle Mayor", null), texts)
+    }
+
+    @Test
+    fun `off takes it down and always brings it back`() = runTest {
+        ride()
+        guide(turn())
+        mode.value = NavigationStripMode.OFF
+        runCurrent()
+        guide(turn("100 m"))
+        assertEquals(listOf("200 m - Calle Mayor", null), texts)
+
+        mode.value = NavigationStripMode.ALWAYS
+        runCurrent()
+        assertEquals(listOf("200 m - Calle Mayor", null, "100 m - Calle Mayor"), texts)
+    }
+
+    @Test
+    fun `always never expires`() = runTest {
+        ride()
+        guide(turn())
+        passSeconds(600)
+
+        assertEquals(listOf("200 m - Calle Mayor"), texts)
     }
 
     @Test
@@ -459,7 +672,7 @@ class NavigationStripTest {
         press(FunctionId.SELECT)
 
         assertEquals("music", engine.stack.peek()?.name)
-        assertEquals("a strip is not a popup to be dismissed", 0, recorder.dismissCount)
+        assertEquals("it stays where it was", listOf("200 m - Calle Mayor"), texts)
     }
 
     /** The lab takes the wire for itself as soon as this returns. */
@@ -470,7 +683,7 @@ class NavigationStripTest {
         engine.setSuspended(true)
         assertEquals(listOf("200 m - Calle Mayor", null), texts)
         guide(turn("100 m"))
-        assertEquals(2, recorder.strips.size)
+        assertEquals(2, strips.size)
 
         engine.setSuspended(false)
         runCurrent()

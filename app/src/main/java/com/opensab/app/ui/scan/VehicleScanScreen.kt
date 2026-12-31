@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,8 +50,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.opensab.app.R
 import com.opensab.app.theme.OpenSABTheme
+import com.opensab.app.ui.common.ConnectionProblemAction
 import com.opensab.app.ui.common.OpenSabShapes
 import com.opensab.app.ui.common.icon
+import com.opensab.app.ui.common.connectionProblemAction
+import com.opensab.app.ui.common.openBluetoothSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,10 +110,16 @@ fun VehicleScanScreen(
 
             val error = state.error
             if (error != null) {
+                val context = LocalContext.current
                 Spacer(modifier = Modifier.height(8.dp))
                 ErrorBanner(
                     message = error.resolved(),
-                    onDismiss = { onIntent(VehicleScanUiIntent.DismissError) }
+                    onDismiss = { onIntent(VehicleScanUiIntent.DismissError) },
+                    onOpenBluetoothSettings = if (connectionProblemAction(error) == ConnectionProblemAction.OpenBluetoothSettings) {
+                        { context.openBluetoothSettings() }
+                    } else {
+                        null
+                    }
                 )
             }
 
@@ -169,6 +179,35 @@ fun VehicleScanScreen(
                             isEnabled = state.canConnect,
                             onConnect = { onIntent(VehicleScanUiIntent.ConnectToDevice(scannedDevice)) },
                             onCancel = { onIntent(VehicleScanUiIntent.CancelConnect) }
+                        )
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
+
+                if (state.bondedDevices.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.scan_bonded_motorcycles),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+
+                    items(state.bondedDevices) { device ->
+                        DeviceCard(
+                            device = device,
+                            leadingIcon = null,
+                            isPairing = state.isPairing(device.address),
+                            connectionStep = state.connectionStep,
+                            isEnabled = state.canConnect,
+                            onConnect = { onIntent(VehicleScanUiIntent.ConnectToDevice(device)) },
+                            onCancel = { onIntent(VehicleScanUiIntent.CancelConnect) },
+                            showSignal = false
                         )
                     }
 

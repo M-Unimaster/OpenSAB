@@ -2,7 +2,9 @@ package com.opensab.app.engine
 
 import com.opensab.app.ui.backup.idleLocalBackup
 import com.opensab.app.source.ride.IdleRideRecorder
+import com.opensab.cluster.DefaultClusterHandoverCoordinator
 import com.opensab.cluster.NoInterruptions
+import com.opensab.cluster.speech.ListeningMonitor
 import com.opensab.domain.audio.NoCuePlayer
 import com.opensab.app.di.OrchestratorModule
 import com.opensab.domain.audio.NoAudioFocus
@@ -15,6 +17,7 @@ import com.opensab.cluster.rootmenu.RootMenuPageProvider
 import com.opensab.cluster.text.englishClusterText
 import com.opensab.domain.call.CallNotificationBus
 import com.opensab.domain.call.DefaultCallManager
+import com.opensab.domain.connectivity.ConnectivitySource
 import com.opensab.domain.message.MockMessageSource
 import com.opensab.domain.music.DefaultMusicManager
 import com.opensab.domain.music.MockMediaControllerAdapter
@@ -28,21 +31,26 @@ import com.opensab.domain.weather.MockWeatherSource
 import com.opensab.sab.protocol.projection.ProjectionFrame
 import com.opensab.sab.protocol.projection.RequestIdGenerator
 import com.opensab.sab.session.CloseReason
+import com.opensab.sab.session.LiveSessionLinkHolder
 import com.opensab.sab.session.SabSession
 import com.opensab.sab.session.SessionOrigin
 import com.opensab.sab.session.SessionParticipant
 import com.opensab.sab.session.closeForTest
 import com.opensab.sab.session.input.DefaultInputDispatcher
+import com.opensab.sab.session.input.SabModeRetry
+import com.opensab.sab.session.input.SabModeWatchdog
 import com.opensab.sab.session.projection.ActiveIndicatorsPublisher
 import com.opensab.sab.session.projection.DefaultControlPointGateway
 import com.opensab.sab.session.projection.DefaultScreenProjector
 import com.opensab.sab.session.vehicle.InMemoryVehicleRepository
 import com.opensab.sab.session.vehicle.VehicleCapabilitiesHolder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The start order — motor before sources, so the carousel exists before anything tries to redraw
@@ -92,6 +100,7 @@ class SessionParticipantsTest {
         )
 
         val navManager = DefaultNavigationManager(NavigationNotificationBus())
+        val sabModeRetry = SabModeRetry()
         val callManager = DefaultCallManager(CallNotificationBus(), NoAudioFocus)
         val messageSource = MockMessageSource()
         val translators = OrchestratorModule.provideIndicatorTranslators(
@@ -99,7 +108,13 @@ class SessionParticipantsTest {
             navManager = navManager,
             callManager = callManager,
             messageSource = messageSource,
-            activeIndicators = indicators
+            activeIndicators = indicators,
+            connectivity = object : ConnectivitySource {
+                override val isOnline = MutableStateFlow(true)
+            },
+            sabModeRetry = sabModeRetry,
+            listening = ListeningMonitor(),
+            capabilities = capabilities
         )
 
         val participants = OrchestratorModule.provideSessionParticipants(
@@ -153,6 +168,20 @@ class SessionParticipantsTest {
             ),
             garageExecutionGate = com.opensab.cluster.garage.garageGate(),
             notificationListenerLink = com.opensab.app.source.music.NotificationListenerLink({ false }, {}, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) { 0L },
+            callPopUp = OrchestratorModule.provideCallPopUpSource(
+                callManager = callManager,
+                telecom = callManager,
+                settingsRepository = settings,
+                inputDispatcher = inputDispatcher,
+                sabModeRetry = sabModeRetry,
+                capabilities = capabilities,
+                baseStateManager = baseStateManager,
+                handover = DefaultClusterHandoverCoordinator(
+                    LiveSessionLinkHolder(), inputDispatcher, requestIdGenerator, SabModeWatchdog(10.seconds), ProjectionMirror()
+                ),
+                copy = englishClusterText,
+            ),
+            voicePopUp = OrchestratorModule.provideVoicePopUpSource(ListeningMonitor(), capabilities, baseStateManager, englishClusterText),
         )
 
         return Composition(participants, translators.map { it.name })
@@ -164,13 +193,13 @@ class SessionParticipantsTest {
         val participants = composition.participants
         assertEquals(
             listOf(
-                "garage-actions", "engine", "notification-listener", "music", "auto-resume", "auto-pause", "navigation", "call", "weather", "message", "local-ai", "indicators",
+                "garage-actions", "engine", "notification-listener", "music", "auto-resume", "auto-pause", "navigation", "call", "call-popup", "voice-popup", "weather", "message", "local-ai", "indicators",
                 "known-vehicle", "crash-detection", "garage", "ride"
             ),
             participants.map { it.name }
         )
         // The translators start in the same order as the sources they read.
-        assertEquals(listOf("music", "navigation", "call", "message"), composition.translatorNames)
+        assertEquals(listOf("music", "navigation", "call", "message", "network", "listening"), composition.translatorNames)
     }
 
     @Test

@@ -94,7 +94,7 @@ class RootMenuPageProviderTest {
                 RootMenuItem.CALL -> callPage
                 RootMenuItem.WEATHER -> weatherPage
                 RootMenuItem.MESSAGE -> messagePage
-                RootMenuItem.RIDE, RootMenuItem.GARAGE, RootMenuItem.STOP_NAVIGATION -> null
+                RootMenuItem.RIDE, RootMenuItem.GARAGE -> null
             }
             // Every entry opens something; a test only names the page whose identity it asserts.
             wired ?: StubPageProvider(item.title.name, ProjectionFrame.RequestSabMode(1))
@@ -692,7 +692,7 @@ class RootMenuPageProviderTest {
             IconId.MENU_ARROW_RIGHT.id.toByte(), ColorId.PURE_BLACK.id.toByte(),
             IconId.IC_NONE.id.toByte(), // content icon yields to the track title, tint omitted
             0x04, 0x52, 0x69, 0x64, 0x65, ColorId.PURE_WHITE.id.toByte(), // "Ride"
-            0x03, 0x41, 0x6E, 0x61, ColorId.GREY_LIGHT.id.toByte() // "Ana"
+            0x03, 0x41, 0x6E, 0x61, ColorId.PURE_WHITE.id.toByte() // "Ana"
         )
         assertArrayEquals(expected, encoded)
     }

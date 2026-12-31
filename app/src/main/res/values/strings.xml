@@ -81,6 +81,7 @@
     <string name="scan_button_start">Scan for Motorcycles</string>
     <string name="scan_button_stop">Stop Scanning</string>
     <string name="scan_saved_motorcycles">Saved Motorcycles (%1$d)</string>
+    <string name="scan_bonded_motorcycles">Already paired with this phone</string>
     <string name="scan_nearby_devices">Nearby Devices (%1$d)</string>
     <string name="scan_searching_placeholder">Searching for Honda BTU clusters…</string>
     <string name="scan_idle_placeholder">Tap ‘Scan’ to discover nearby motorcycles</string>
@@ -93,12 +94,21 @@
     <string name="scan_error_bond_failed">Could not pair with the motorcycle. Check that it is on and in pairing mode.</string>
     <string name="scan_error_bond_failed_detail">%1$s. Forget the motorcycle in Bluetooth settings and try again.</string>
     <string name="scan_error_bond_timeout">The motorcycle never finished pairing. Accept the pairing request on the phone, and check the cluster is on.</string>
+    <string name="scan_error_not_bonded">This phone is no longer paired with the motorcycle</string>
     <string name="scan_error_transport_unreachable">Could not reach the motorcycle. Check that it is on and within range.</string>
+    <string name="scan_error_cluster_reset_required">The motorcycle is linked to another installation. Delete the phone in the cluster\'s Bluetooth menu, remove the motorcycle in Android\'s Bluetooth settings and pair again.</string>
+    <string name="scan_error_security_key_rejected">The motorcycle did not accept the saved key. Turn the ignition off and on and try again. If it happens again, delete the phone in the cluster\'s Bluetooth menu and pair again.</string>
+    <string name="scan_error_handlebar_rejected">The motorcycle did not accept the handlebar controls. Turn the ignition off and on and try again.</string>
     <string name="scan_error_pipeline_failed">Connection failed. Try again.</string>
     <string name="scan_error_pipeline_failed_detail">Connection failed: %1$s</string>
+    <string name="connection_problem_title">Could not connect to %1$s</string>
+    <string name="connection_problem_open_bluetooth">Open Bluetooth settings</string>
+    <string name="connection_problem_retry">Try again</string>
+    <string name="connection_problem_pair_again">Pair again</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_disconnect_button">Disconnect from Motorcycle</string>
+    <string name="dashboard_stop_reconnecting">Stop reconnecting</string>
     <string name="dashboard_status_connected">Connected</string>
     <string name="dashboard_status_disconnected">Not connected</string>
     <string name="dashboard_options">Motorcycle options</string>
@@ -114,6 +124,7 @@
     <string name="dashboard_step_running_assignment">Preparing the handlebar buttons…</string>
     <string name="dashboard_step_starting_adapters">Almost ready…</string>
     <string name="dashboard_step_waiting_to_retry">Connection failed, trying again</string>
+    <string name="dashboard_step_recovering_link">Reconnecting to the motorcycle</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -182,7 +193,7 @@
     <string name="settings_auto_connect_title">Auto-Connect to Motorcycle</string>
     <string name="settings_auto_connect_desc">Automatically starts connection when Honda Bluetooth link is detected</string>
     <string name="settings_auto_disconnect_title">Auto-Disconnect on Shutdown</string>
-    <string name="settings_auto_disconnect_desc">Stops background foreground service when motorcycle link is lost</string>
+    <string name="settings_auto_disconnect_desc">If the motorcycle turns off, ends the session after a minute of attempts</string>
     <string name="riding_profile_title">Riding profile</string>
     <string name="riding_profile_desc">Suggests settings for how you carry the phone</string>
     <string name="riding_profile_mount">Mount</string>
@@ -198,7 +209,7 @@
     <string name="settings_sab_mode_wait_title">Wait for the Cluster Screen</string>
     <string name="settings_sab_mode_wait_desc">How long the app waits for the cluster to hand over its screen before saying it has not</string>
     <string name="settings_reset_keys_title">Reset Session Keys</string>
-    <string name="settings_reset_keys_desc">Deletes the saved session keys. The bike may refuse to connect until its own pairing is reset</string>
+    <string name="settings_reset_keys_desc">Deletes the saved session keys. The bike may refuse to connect until its own pairing is reset. It includes the keys of forgotten motorcycles</string>
 
     <string name="settings_category_paired_vehicles">Paired Motorcycles (%1$d)</string>
     <string name="settings_no_paired_vehicles">No motorcycles saved yet. Connect to a motorcycle to save its profile.</string>
@@ -257,6 +268,13 @@
     <string name="settings_category_navigation">Navigation &amp; GPS (Turn-by-Turn)</string>
     <string name="settings_intercept_gps_title">Intercept GPS Notifications</string>
     <string name="settings_intercept_gps_desc">Reads turn-by-turn directions from Google Maps, Organic Maps, CoMaps, and OsmAnd for the cluster. Also from calimoto, checked only with notifications in English</string>
+    <string name="settings_nav_strip_title">Next Turn on Other Pages</string>
+    <string name="settings_nav_strip_always">Always</string>
+    <string name="settings_nav_strip_when_needed">New turns</string>
+    <string name="settings_nav_strip_off">Off</string>
+    <string name="settings_nav_strip_always_desc">Keeps the next turn at the bottom of the cluster during guidance</string>
+    <string name="settings_nav_strip_when_needed_desc">Shows each new turn for one minute</string>
+    <string name="settings_nav_strip_off_desc">Shows turns only on the navigation page</string>
 
     <string name="gpx_route_title">Follow a GPX route</string>
     <string name="gpx_route_desc">Pick a .gpx file and the cluster shows the distance and bearing to its next point, with no other app. It shows no turns, and a navigation app that is guiding takes priority.</string>
@@ -393,7 +411,14 @@
     <string name="settings_sab_mode_rerequest_title">Ask Again on Every HU_MODE</string>
     <string name="settings_sab_mode_rerequest_desc">Experimental. While connecting, asks the cluster for the screen again each time it reports its own mode, until it hands the screen over or 5 seconds pass. Applies from the next connection</string>
     <string name="settings_project_without_grant_title">Project Without Confirmation</string>
-    <string name="settings_project_without_grant_desc">Experimental. If the cluster has not confirmed the handover 5 seconds after connecting, sends the screens anyway. What this app shows may not match the cluster. Applies from the next connection</string>
+    <string name="settings_project_without_grant_desc">Experimental. If the cluster has not confirmed the handover by the end of the opening wait, sends the screens anyway. What this app shows may not match the cluster. Applies from the next connection</string>
+    <string name="settings_welcome_title">Welcome Screen</string>
+    <string name="settings_welcome_off">Off</string>
+    <string name="settings_welcome_on_timeout">If needed</string>
+    <string name="settings_welcome_before_request">Always</string>
+    <string name="settings_welcome_off_desc">Only asks for the screen. Applies from the next connection</string>
+    <string name="settings_welcome_on_timeout_desc">If the cluster has not handed its screen over after 5 seconds, sends a welcome and asks again. Applies from the next connection</string>
+    <string name="settings_welcome_before_request_desc">Experimental. Sends a welcome before asking for the screen. Applies from the next connection</string>
     <string name="settings_app_version_title">OpenSAB Version</string>
     <string name="settings_app_version_desc">%1$s (Open Source Honda SAB)</string>
     <string name="settings_clean_room_badge">Clean-Room</string>
@@ -408,10 +433,12 @@
 
     <!-- Dialogs & Actions -->
     <string name="dialog_forget_vehicle_title">Forget Motorcycle?</string>
-    <string name="dialog_forget_vehicle_desc">Are you sure you want to delete profile for %1$s (%2$s)? You will need to pair again.</string>
+    <string name="dialog_forget_vehicle_desc">Delete the profile of %1$s (%2$s)? Its security key is kept, so you can add it again without resetting the cluster.</string>
+    <string name="dialog_forget_vehicle_erase_key">Also delete the security key</string>
+    <string name="dialog_forget_vehicle_erase_key_warning">You will have to reset the connection on the cluster</string>
     <string name="dialog_action_forget">Forget</string>
     <string name="dialog_reset_keys_title">Reset Session Keys?</string>
-    <string name="dialog_reset_keys_desc">This deletes the session keys saved for every bike. A new key exchange only happens if the bike asks for one: if it still holds its side of the key, it may refuse to connect until its own pairing is reset.</string>
+    <string name="dialog_reset_keys_desc">This deletes the session keys saved for every bike. A new key exchange only happens if the bike asks for one: if it still holds its side of the key, it may refuse to connect until its own pairing is reset. It includes the keys of forgotten motorcycles.</string>
     <string name="dialog_action_reset_keys">Reset Keys</string>
     <string name="dialog_reset_defaults_title">Reset to Defaults?</string>
     <string name="dialog_reset_defaults_desc">This will reset all application preferences back to their factory default values.</string>
@@ -469,6 +496,9 @@
     <string name="notification_channel_name">OpenSAB Motorcycle Link</string>
     <string name="notification_channel_desc">Shows permanent connection status with your motorcycle</string>
     <string name="notification_connecting_text">Connecting to motorcycle…</string>
+    <string name="notification_reconnecting_text">Reconnecting to the motorcycle</string>
+    <string name="resume_notice_title">Motorcycle connected</string>
+    <string name="resume_notice_text">Tap to resume</string>
     <string name="notification_connected_text">Connected to Honda Motorcycle</string>
     <string name="notification_title">OpenSAB Connected</string>
 
@@ -543,6 +573,7 @@
     <string name="riding_dash_from_handlebar">Or hold right on the handlebar for a few seconds to enter OpenSAB</string>
     <string name="riding_dash_unconfirmed">The dash has not confirmed it is showing this menu</string>
     <string name="riding_dash_behind">The dash may still be showing the previous page</string>
+    <string name="riding_dash_indicators_only">This dash only shows indicators</string>
     <string name="riding_arrival">Arrival %1$s</string>
     <string name="riding_muted">Muted</string>
     <string name="riding_call_ringing">Incoming call</string>
@@ -591,8 +622,8 @@
     <string name="speech_root_navigation_help">Press %1$s to open destination search.</string>
     <string name="speech_root_navigation_guiding">Navigation, guiding</string>
     <string name="speech_root_navigation_guiding_help">Press %1$s to open the directions.</string>
-    <string name="speech_root_stop_navigation">Stop navigation</string>
-    <string name="speech_root_stop_navigation_help">Press %1$s to end the route.</string>
+    <string name="speech_nav_stop">Stop navigation</string>
+    <string name="speech_nav_stop_help">Press %1$s to end the route.</string>
     <string name="speech_root_call">Phone</string>
     <string name="speech_root_call_help">Press %1$s to open the call menu.</string>
     <string name="speech_root_message_unread">Messages, message from %1$s</string>
@@ -694,7 +725,8 @@
     <string name="speech_help_volume_without_arrows">Press %1$s to mute, or %2$s to go back.</string>
     <string name="speech_help_volume_muted_without_arrows">Press %1$s to unmute, or %2$s to go back.</string>
     <string name="speech_help_weather_no_data">No data yet. Press %1$s to ask for it, or %2$s to go back.</string>
-    <string name="speech_help_navigation">Press %1$s to hear the directions, or %2$s to go back. %5$s and %6$s, volume.</string>
+    <string name="speech_help_navigation">Press %1$s to hear the directions, or %2$s to go back. %5$s and %6$s, option to end the route.</string>
+    <string name="speech_help_navigation_without_stop">Press %1$s to hear the directions, or %2$s to go back.</string>
     <string name="speech_help_leave">Press %2$s to go back.</string>
     <string name="speech_help_list">%5$s and %6$s to move. Press %2$s to go back.</string>
     <string name="speech_help_voice_results">%5$s and %6$s for more. Press %2$s to say the name again.</string>
@@ -852,6 +884,8 @@
     <string name="cluster_listen_open_app">Open OpenSAB for mic</string>
     <string name="cluster_loading">Loading</string>
     <string name="cluster_music_error">App Error</string>
+    <string name="cluster_welcome_connecting">Connecting</string>
+    <string name="cluster_call_incoming">Incoming call</string>
     <string name="cluster_header_ride">Ride</string>
     <string name="cluster_ride_recording">Recording</string>
     <string name="cluster_ride_paused">Paused</string>

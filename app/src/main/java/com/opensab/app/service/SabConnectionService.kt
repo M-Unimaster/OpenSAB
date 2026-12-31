@@ -1,17 +1,19 @@
 package com.opensab.app.service
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.opensab.app.MainActivity
 import com.opensab.app.R
+import com.opensab.app.source.power.holdAwake
 import com.opensab.cluster.safety.CrashEmergency
+import com.opensab.cluster.safety.RenewedWakeLock
 import com.opensab.logging.Log
 import com.opensab.sab.session.SabSessionController
 import com.opensab.sab.session.SabSessionState
@@ -21,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,6 +50,12 @@ class SabConnectionService : Service() {
     @Inject
     lateinit var emergency: CrashEmergency
 
+    @Inject
+    lateinit var marker: SessionMarkerKeeper
+
+    @Inject
+    lateinit var resumeNotice: ResumeNotice
+
     /**
      * Mounted once in [onCreate], not once per `START`: a per-`START` collector of `sessionState`
      * never dies until `onDestroy`, so a session that lives through several `START`s would leave as
@@ -54,6 +63,15 @@ class SabConnectionService : Service() {
      */
     private val foreground = SessionForeground()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val awake = SessionAwake(
+        RenewedWakeLock(
+            sliceMillis = SessionAwake.SLICE.inWholeMilliseconds,
+            nowMillis = SystemClock::elapsedRealtime,
+            holdAwake = { timeoutMillis -> holdAwake(applicationContext, "OpenSAB:Session", timeoutMillis) },
+            purpose = "the session",
+        ),
+        serviceScope,
+    )
 
     companion object {
         const val CHANNEL_ID = "opensab_connection_channel"
@@ -61,6 +79,7 @@ class SabConnectionService : Service() {
 
         const val ACTION_START_CONNECT = "com.opensab.service.START_CONNECT"
         const val ACTION_DISCONNECT = "com.opensab.service.DISCONNECT"
+        const val ACTION_STOP_RECOVERING = "com.opensab.service.STOP_RECOVERING"
 
         /**
          * Sent by [ForegroundPromoter] while the app is visible: repeat `startForeground` so a
@@ -70,28 +89,40 @@ class SabConnectionService : Service() {
         const val EXTRA_MAC_ADDRESS = "extra_mac_address"
         const val EXTRA_ORIGIN = "extra_origin"
         const val EXTRA_ATTEMPT = "extra_attempt"
+        const val EXTRA_ONLY_IF_FIRST = "extra_only_if_first"
     }
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        createConnectionChannel(this)
 
-        // One collector setup for the whole life of the service. The connected-notification and the
+        // One collector setup for the whole life of the service. The notification text and the
         // idle-driven stop are, deliberately, the same mounting call: a nested
         // collector off session state for the notification, and the outer collector off `idle` for
         // stopSelf(startId) — so there is exactly one place, not one per START, either can leak from.
         serviceScope.launch {
             launch {
-                var wasConnected = false
+                SessionNotificationText.changes(controller.state).collect { text ->
+                    val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                    manager.notify(NOTIFICATION_ID, buildOngoingNotification(getString(text)))
+                }
+            }
+
+            launch { controller.state.collect(awake::onState) }
+            launch { controller.idle.collect(awake::onIdle) }
+            launch { controller.ends.collect(marker::onEnd) }
+            launch {
                 controller.state.collect { state ->
-                    if (state is SabSessionState.Connected && !wasConnected) {
-                        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-                        manager.notify(
-                            NOTIFICATION_ID,
-                            buildOngoingNotification(getString(R.string.notification_connected_text))
-                        )
+                    if (state is SabSessionState.Connected) {
+                        controller.activeLink?.let(marker::onConnected)
+                        resumeNotice.cancel()
                     }
-                    wasConnected = state is SabSessionState.Connected
+                }
+            }
+            launch {
+                while (true) {
+                    delay(SessionMarkerKeeper.REFRESH)
+                    marker.refresh()
                 }
             }
 
@@ -113,6 +144,9 @@ class SabConnectionService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         grant.clear()
+        // The stop can win over the collector of the last end.
+        controller.ends.replayCache.forEach(marker::onEnd)
+        awake.onDestroy()
         serviceScope.cancel()
     }
 
@@ -128,25 +162,27 @@ class SabConnectionService : Service() {
         }
 
         if (action == ACTION_PROMOTE) {
-            when (val request = PromotionRequest.of(grant.type.value, controller.state.value is SabSessionState.Connected)) {
+            when (PromotionRequest.of(grant.type.value)) {
                 PromotionRequest.StopSelf -> {
                     Log.i("SabConnectionService PROMOTE with no session in the foreground, stopping self")
                     stopSelf(startId)
                 }
-                is PromotionRequest.EnterForeground -> enterForeground(
-                    when {
-                        request.connected -> R.string.notification_connected_text
-                        emergency.isOngoing() -> R.string.notification_crash_alert_text
-                        else -> R.string.notification_connecting_text
-                    }
-                )
+                PromotionRequest.EnterForeground ->
+                    enterForeground(SessionNotificationText.of(controller.state.value, emergency.isOngoing()))
             }
             return START_NOT_STICKY
         }
 
         val mac = intent.getStringExtra(EXTRA_MAC_ADDRESS)
         val origin = intent.getStringExtra(EXTRA_ORIGIN)
-        val command = SessionIntents.decode(action, mac, origin, startId, intent.getStringExtra(EXTRA_ATTEMPT))
+        val command = SessionIntents.decode(
+            action,
+            mac,
+            origin,
+            startId,
+            intent.getStringExtra(EXTRA_ATTEMPT),
+            onlyIfFirst = intent.getBooleanExtra(EXTRA_ONLY_IF_FIRST, false)
+        )
 
         if (command == null) {
             when (action) {
@@ -159,10 +195,17 @@ class SabConnectionService : Service() {
 
         when (command) {
             is SessionCommand.Start -> {
+                awake.onStart(startId)
                 val connected = controller.state.value as? SabSessionState.Connected
                 val duplicate = foreground.start(startId, command.macAddress, connected?.vehicle?.macAddress)
                 enterForeground(
-                    if (duplicate) R.string.notification_connected_text else R.string.notification_connecting_text
+                    when {
+                        // It may open nothing, so it says what there is.
+                        command.onlyIfFirst -> SessionNotificationText.of(controller.state.value, emergency.isOngoing())
+                        duplicate -> R.string.notification_connected_text
+                        controller.isRecovering(command.macAddress) -> R.string.notification_reconnecting_text
+                        else -> R.string.notification_connecting_text
+                    }
                 )
                 Log.i("Starting connection (startId=%d)", startId)
                 controller.submit(command)
@@ -171,6 +214,7 @@ class SabConnectionService : Service() {
                 Log.i("Stopping connection service")
                 controller.submit(command)
             }
+            is SessionCommand.StopRecovering -> controller.submit(command)
         }
 
         return START_NOT_STICKY
@@ -196,18 +240,6 @@ class SabConnectionService : Service() {
         }
         grant.publish(obtained, startedVisible = visibility.isVisible())
         Log.i("SabConnectionService in foreground with type %d", obtained)
-    }
-
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notification_channel_name),
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = getString(R.string.notification_channel_desc)
-        }
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(channel)
     }
 
     private fun buildOngoingNotification(statusText: String): Notification {

@@ -3,6 +3,7 @@ package com.opensab.sab.session.projection
 import com.opensab.sab.protocol.assignment.ColorId
 import com.opensab.sab.protocol.projection.IconId
 import com.opensab.sab.protocol.projection.ProjectionFrame
+import com.opensab.sab.protocol.projection.withoutBidiControls
 import com.opensab.sab.session.vehicle.VehicleCapabilities
 import kotlin.jvm.JvmName
 
@@ -95,10 +96,23 @@ class VehicleFramePolicy(
         is ProjectionFrame.RequestSabMode -> frame
     }
 
-    /** Also called for the plain message of a queued popup, which never reaches [adapt] as a frame. */
-    fun sanitizeMessage(message: String, caps: VehicleCapabilities): String =
-        if (caps.measured != null) MeasuredGlyphs.adapt(message)
-        else sanitizer.sanitize(message, caps.segmentDisplay)
+    /** Null when nothing readable is left of the text: the cluster would accept the popup and draw nothing. */
+    fun adapt(content: PopUpContent, caps: VehicleCapabilities): PopUpContent? {
+        val text = sanitizeMessage(content.text, caps)
+        if (text.isBlank()) return null
+        return content.copy(
+            text = text,
+            background = caps.background(content.background),
+            icon = if (paintsPopUpIcon(content.icon, caps)) content.icon else IconId.IC_NONE
+        )
+    }
+
+    /** Every text on its way to the cluster goes through here, the one of a popup included. */
+    fun sanitizeMessage(message: String, caps: VehicleCapabilities): String {
+        val visible = message.withoutBidiControls()
+        return if (caps.measured != null) MeasuredGlyphs.adapt(visible)
+        else sanitizer.sanitize(visible, caps.segmentDisplay)
+    }
 
     /** Whether the popup slot draws [icon]. A cluster nobody has measured gets the benefit of the doubt. */
     fun paintsPopUpIcon(icon: IconId, caps: VehicleCapabilities): Boolean =

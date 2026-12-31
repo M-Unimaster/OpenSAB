@@ -66,7 +66,27 @@ class SabSession(
 
     /** Written by the controller alone, which hands it over to a START that joins this session. */
     @Volatile
-    internal var attempt: SessionAttemptId? = null
+    internal var attempt: SessionAttemptId = SessionAttemptId.next()
+
+    /** Who asked for [attempt]. Unlike [origin], it changes hands together with it. */
+    @Volatile
+    internal var attemptOrigin: SessionOrigin = origin
+
+    /** Whether it was opened to get back a link that was lost. Set by the controller before it opens. */
+    var isRecovery: Boolean = false
+        internal set
+
+    /**
+     * Whether this session closes with another one to follow, so what the rider would notice waits for
+     * [SessionParticipant.onInterruption]. Set by the controller before it closes.
+     */
+    @Volatile
+    var recoveryExpected: Boolean = false
+        internal set
+
+    /** Whether it got to be published as Connected. [connected] is set earlier, while the pipeline is still at it. */
+    @Volatile
+    internal var established: Boolean = false
 
     @Volatile
     var isClosed: Boolean = false

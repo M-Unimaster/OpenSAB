@@ -99,6 +99,26 @@ class SessionIntentsTest {
     }
 
     @Test
+    fun onlyAStartThatSaysSoIsConditional() {
+        fun decode(vararg onlyIfFirst: Boolean) = onlyIfFirst.map {
+            SessionIntents.decode(SabConnectionService.ACTION_START_CONNECT, "02:00:00:00:00:AB", null, startId = 7, onlyIfFirst = it)
+        }
+        val start = SessionCommand.Start("02:00:00:00:00:AB", SessionOrigin.RECEIVER, 7)
+
+        assertEquals(listOf(start, start.copy(onlyIfFirst = true)), decode(false, true))
+        assertEquals(start, SessionIntents.decode(SabConnectionService.ACTION_START_CONNECT, start.macAddress, null, startId = 7))
+    }
+
+    @Test
+    fun `giving up on a lost link names its attempt or decodes to nothing`() {
+        fun decode(attempt: String?) =
+            SessionIntents.decode(SabConnectionService.ACTION_STOP_RECOVERING, null, "DASHBOARD", startId = 7, attempt = attempt)
+
+        assertEquals(SessionCommand.StopRecovering(SessionOrigin.DASHBOARD, 7, SessionAttemptId("a")), decode("a"))
+        assertNull(decode(null))
+    }
+
+    @Test
     fun `a disconnect decodes whatever extras it carries`() {
         val withOrigin = SessionIntents.decode(
             action = SabConnectionService.ACTION_DISCONNECT,

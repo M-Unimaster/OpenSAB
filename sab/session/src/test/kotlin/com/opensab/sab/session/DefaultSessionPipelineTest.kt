@@ -19,9 +19,12 @@ import com.opensab.sab.session.input.SabModeFallbacks
 import com.opensab.sab.session.input.SabModeRetry
 import com.opensab.sab.session.input.ScreenGrant
 import com.opensab.sab.session.input.SabModeWatchdog
+import com.opensab.sab.session.input.WelcomePolicy
 import com.opensab.sab.session.projection.ActiveIndicatorsPublisher
+import com.opensab.sab.session.projection.AsciiFoldingTextSanitizer
 import com.opensab.sab.session.projection.DefaultControlPointGateway
 import com.opensab.sab.session.projection.DefaultScreenProjector
+import com.opensab.sab.session.projection.VehicleFramePolicy
 import com.opensab.sab.session.vehicle.ClusterDisplay
 import com.opensab.sab.session.vehicle.DefaultVehicleInfoReader
 import com.opensab.sab.session.vehicle.VehicleCapabilitiesHolder
@@ -33,12 +36,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigInteger
@@ -67,6 +72,7 @@ class DefaultSessionPipelineTest {
     private fun createPrimedTransport(
         seriesCode: String = "0583",
         aesKey: ByteArray = ByteArray(16) { 0x42.toByte() },
+        assignmentStatusOf: (record: ByteArray) -> Byte = { 0x01 },
         onDataCommWritten: (suspend (ByteArray) -> Unit)? = null
     ): MockGattTransport {
         val transport = MockGattTransport()
@@ -113,7 +119,7 @@ class DefaultSessionPipelineTest {
                 transport.emitNotification(
                     SabGattUuids.SERVICE_ASSIGNMENT,
                     SabGattUuids.CHAR_ASSIGNMENT_CONTROL,
-                    byteArrayOf(payload[0], payload[1], payload[2], 0x01)
+                    byteArrayOf(payload[0], payload[1], payload[2], assignmentStatusOf(payload))
                 )
             }
         }
@@ -143,6 +149,12 @@ class DefaultSessionPipelineTest {
         override fun announceClosing(session: SabSession) {
             closings += session.id
         }
+
+        val interruptions = mutableListOf<Triple<SabSession, InterruptionOutcome, SabSession?>>()
+
+        override fun announceInterruption(session: SabSession, outcome: InterruptionOutcome, restoredAs: SabSession?) {
+            interruptions += Triple(session, outcome, restoredAs)
+        }
     }
 
     /** The dispatcher of the last [pipeline] built, for the tests that read the grant it holds. */
@@ -160,7 +172,9 @@ class DefaultSessionPipelineTest {
         liveLinkHolder: LiveSessionLinkHolder = LiveSessionLinkHolder(),
         vehicleReader: VehicleInfoReader = DefaultVehicleInfoReader(),
         clockSyncEnabled: suspend () -> Boolean = { true },
-        onSabModeNotGranted: () -> Unit = {}
+        onSabModeNotGranted: () -> Unit = {},
+        withFarewell: Boolean = false,
+        welcomeText: (() -> String)? = null
     ): Pair<DefaultSessionPipeline, LiveSessionLinkHolder> {
         val keyStore = InMemorySecureKeyStore()
         val sessionManager = DefaultSecuritySessionManager(keyStore)
@@ -169,6 +183,7 @@ class DefaultSessionPipelineTest {
         builtDispatcher = inputDispatcher
         val requestIdGenerator = RequestIdGenerator()
         val projector = DefaultScreenProjector(requestIdGenerator, controlPointGateway)
+        val indicators = activeIndicatorsPublisher ?: ActiveIndicatorsPublisher(projector).takeIf { withFarewell }
 
         val pip = DefaultSessionPipeline(
             sessionManager = sessionManager,
@@ -183,12 +198,25 @@ class DefaultSessionPipelineTest {
             sabModeRetry = sabModeRetry,
             onSabModeNotGranted = onSabModeNotGranted,
             sabModeFallbacks = { sabModeFallbacks },
-            activeIndicatorsPublisher = activeIndicatorsPublisher,
+            activeIndicatorsPublisher = indicators,
             ctsServer = fakeCts,
             clockSyncEnabled = clockSyncEnabled,
             liveLinkHolder = liveLinkHolder,
             announcer = announcer,
-            storedProfileResolver = storedProfileResolver
+            storedProfileResolver = storedProfileResolver,
+            farewell = indicators?.takeIf { withFarewell }?.let {
+                SessionFarewell(
+                    gateway = controlPointGateway,
+                    indicators = it,
+                    policy = VehicleFramePolicy(AsciiFoldingTextSanitizer()),
+                    capabilities = capabilitiesHolder,
+                    requestIds = requestIdGenerator,
+                    screenHold = inputDispatcher.screenHold,
+                    bandMayBeUp = { false },
+                    onBandCleared = {}
+                )
+            },
+            welcomeText = welcomeText
         )
         return pip to liveLinkHolder
     }
@@ -249,6 +277,26 @@ class DefaultSessionPipelineTest {
 
         assertEquals("0583", connected.vehicle.vehicleInfo.seriesCode)
         assertEquals(MAC, connected.session.macAddress)
+    }
+
+    private suspend fun TestScope.assignmentWritesFor(seriesCode: String): Int {
+        val transport = createPrimedTransport(seriesCode = seriesCode)
+        val btu = transport.onCharacteristicWrite
+        var writes = 0
+        transport.onCharacteristicWrite = { uuid, payload ->
+            if (uuid == SabGattUuids.CHAR_ASSIGNMENT_CONTROL) writes++
+            btu?.invoke(uuid, payload)
+        }
+        val (pipeline, _) = pipeline()
+        val _ = pipeline.open(session(), transport) { }
+        return writes
+    }
+
+    /** The records and the END that closes them. */
+    @Test
+    fun `a series without a palette registers ten records`() = runTest {
+        assertEquals(11, assignmentWritesFor("03F5"))
+        assertEquals(28, assignmentWritesFor("0536"))
     }
 
     @Test
@@ -444,6 +492,25 @@ class DefaultSessionPipelineTest {
         assertEquals(ScreenGrant.NONE, dispatcher.screenGrant.value)
     }
 
+    @Test
+    fun aRecoveredSessionListensAsOne() = runTest {
+        for (recovering in listOf(true, false)) {
+            val (pipeline, _) = pipeline()
+            val dispatcher = builtDispatcher
+            val transport = createPrimedTransport()
+            val session = session().apply { if (recovering) markRecoveryForTest() }
+
+            pipeline.open(session, transport) { }
+            transport.notifyMode(0x09)
+            runCurrent()
+            transport.notifyMode(0x0A)
+            runCurrent()
+
+            val expected = if (recovering) ScreenGrant.CONFIRMED else ScreenGrant.NONE
+            assertEquals("recovering=$recovering", expected, dispatcher.screenGrant.value)
+        }
+    }
+
     private suspend fun MockGattTransport.notifyMode(code: Int) = emitNotification(
         SabGattUuids.SERVICE_DATA_COMM,
         SabGattUuids.CHAR_FUNCTION_NOTIFICATION,
@@ -453,17 +520,32 @@ class DefaultSessionPipelineTest {
     private fun ByteArray.isSabModeRequest(): Boolean = size == 2 && this[0] == 0x0A.toByte()
 
     @Test
-    fun `CTS server is started and stopped on close`() = runTest {
+    fun `CTS server runs from before the link until it is released`() = runTest {
         val cts = FakeCtsServer()
         val (pipeline, _) = pipeline(fakeCts = cts)
         val session = session()
         val transport = createPrimedTransport()
 
+        pipeline.prepare(session)
+        assertTrue("CTS must be running before there is a link", cts.isRunning())
         pipeline.open(session, transport) { }
-        assertTrue("CTS must be running after open", cts.isRunning())
 
         session.close(CloseReason.DISCONNECT)
-        assertFalse("CTS must be stopped after close", cts.isRunning())
+        assertTrue("CTS must outlive a session that another may follow", cts.isRunning())
+        pipeline.release()
+        assertEquals(1, cts.startCount)
+        assertEquals(1, cts.stopCount)
+    }
+
+    @Test
+    fun aClockThatIsNotReadyDoesNotStopTheConnection() = runTest {
+        val cts = FakeCtsServer().apply { ready = false }
+        val (pipeline, _) = pipeline(fakeCts = cts)
+
+        pipeline.prepare(session())
+
+        assertEquals(1_000L, testScheduler.currentTime)
+        assertEquals(1, cts.startCount)
     }
 
     @Test
@@ -473,9 +555,10 @@ class DefaultSessionPipelineTest {
         val session = session()
         val transport = createPrimedTransport()
 
+        pipeline.prepare(session)
         pipeline.open(session, transport) { }
 
-        assertFalse("CTS must not run with clock sync off", cts.isRunning())
+        assertEquals("CTS must not run with clock sync off", 0, cts.startCount)
     }
 
     @Test
@@ -587,6 +670,21 @@ class DefaultSessionPipelineTest {
         pipeline.announceOpened(session)
 
         assertEquals(listOf(1L), announcer.opened)
+    }
+
+    @Test
+    fun anInterruptionReachesTheAnnouncer() = runTest {
+        val announcer = FakeAnnouncer()
+        val (pipeline, _) = pipeline(announcer = announcer)
+        val lost = session()
+        val restored = session()
+
+        pipeline.announceInterruption(lost, InterruptionOutcome.RESTORED, restored)
+
+        val (session, outcome, restoredAs) = announcer.interruptions.single()
+        assertSame(lost, session)
+        assertEquals(InterruptionOutcome.RESTORED, outcome)
+        assertSame(restored, restoredAs)
     }
 
     @Test
@@ -711,6 +809,21 @@ class DefaultSessionPipelineTest {
     }
 
     @Test
+    fun `the assignment report is logged in one line`() = runTest {
+        recordLog().use { recorded ->
+            val (pipeline, _) = pipeline()
+            val transport = createPrimedTransport(assignmentStatusOf = { if (it[2] == 8.toByte()) 0x00 else 0x01 })
+
+            pipeline.open(session(), transport) { }
+
+            assertTrue(
+                "expected the assignment summary, got: ${recorded.lines}",
+                "Assignment: 26 of 27 accepted, 2 resent, degraded=false, unconfirmed essentials=[MENU]" in recorded.lines
+            )
+        }
+    }
+
+    @Test
     fun `watchdog warns when SAB_MODE is not granted`() = runTest {
         recordLog().use { recorded ->
             val (pipeline, _) = pipeline(sabModeWatchdog = SabModeWatchdog(timeout = 50.milliseconds))
@@ -755,6 +868,215 @@ class DefaultSessionPipelineTest {
         val connected = pipeline.open(session, transport) { }
 
         assertEquals(connected, session.connected)
+    }
+
+    // --- The welcome ---------------------------------------------------------------------------
+
+    /** Everything written to the cluster's screen, with its bytes and its time, once the assignment is over. */
+    private inner class GreetedCluster(isMute: Boolean = false, scope: TestScope) {
+        val frames = mutableListOf<String>()
+        val commands = mutableListOf<Pair<Int, Long>>()
+        val transport = createPrimedTransport().also { transport ->
+            val answering = transport.onCharacteristicWrite
+            transport.onCharacteristicWrite = { uuid, payload ->
+                val isFrame = uuid == SabGattUuids.CHAR_DATA_COMM_COMMAND
+                if (isFrame) {
+                    frames += payload.joinToString("") { "%02X".format(it) }
+                    commands += payload[0].toInt() to scope.currentTime
+                }
+                if (!isFrame || !isMute) answering?.invoke(uuid, payload)
+            }
+        }
+    }
+
+    private fun greeting(
+        policy: WelcomePolicy,
+        onSabModeNotGranted: () -> Unit = {},
+        welcomeText: (() -> String)? = { "Connecting" }
+    ) = pipeline(
+        sabModeFallbacks = SabModeFallbacks(welcome = policy),
+        sabModeWatchdog = SabModeWatchdog(timeout = 6.seconds),
+        onSabModeNotGranted = onSabModeNotGranted,
+        welcomeText = welcomeText
+    ).first
+
+    @Test
+    fun aQuickGrantLeavesTheOpeningAsItWas() = runTest {
+        suspend fun openingWith(policy: WelcomePolicy, grantAfter: Long): List<String> {
+            val cluster = GreetedCluster(scope = this)
+            greeting(policy).open(session(), cluster.transport) { }
+            advanceTimeBy(grantAfter.milliseconds)
+            cluster.transport.notifyMode(0x09)
+            advanceTimeBy(120.seconds)
+            return cluster.frames
+        }
+        for (grantAfter in listOf(800L, 4_900L)) {
+            val before = openingWith(WelcomePolicy.OFF, grantAfter)
+            assertEquals(before, openingWith(WelcomePolicy.ON_TIMEOUT, grantAfter))
+            assertEquals(1, before.size)
+            assertTrue(before.single().startsWith("0A"))
+        }
+    }
+
+    @Test
+    fun aSilentClusterIsGreetedOnce() = runTest {
+        val cluster = GreetedCluster(scope = this)
+        greeting(WelcomePolicy.ON_TIMEOUT).open(session(), cluster.transport) { }
+        val asked = currentTime
+
+        advanceTimeBy(120.seconds)
+
+        assertEquals(listOf(0x0A to asked, 0x01 to asked + 5_000, 0x0A to asked + 5_000), cluster.commands)
+    }
+
+    @Test
+    fun aMuteClusterDoesNotHoldTheConnectionMoreThanFourSeconds() = runTest {
+        val cluster = GreetedCluster(isMute = true, scope = this)
+
+        greeting(WelcomePolicy.BEFORE_REQUEST).open(session(), cluster.transport) { }
+
+        val (firstCommand, began) = cluster.commands.first()
+        assertEquals(0x01, firstCommand)
+        assertEquals(began + 4_000, currentTime)
+        assertEquals(listOf(0x01 to began, 0x0A to began + 2_000), cluster.commands)
+    }
+
+    @Test
+    fun theVerdictComesAfterTheSecondWindow() = runTest {
+        val verdicts = mutableListOf<Long>()
+        val cluster = GreetedCluster(scope = this)
+        greeting(WelcomePolicy.ON_TIMEOUT, onSabModeNotGranted = { verdicts += currentTime })
+            .open(session(), cluster.transport) { }
+        val asked = currentTime
+
+        advanceTimeBy(120.seconds)
+
+        assertEquals(listOf(asked + 10_000), verdicts)
+    }
+
+    @Test
+    fun withoutAWelcomeTheVerdictKeepsItsTime() = runTest {
+        for ((policy, text) in listOf(WelcomePolicy.OFF to { "Connecting" }, WelcomePolicy.ON_TIMEOUT to null)) {
+            val verdicts = mutableListOf<Long>()
+            greeting(policy, onSabModeNotGranted = { verdicts += currentTime }, welcomeText = text)
+                .open(session(), GreetedCluster(scope = this).transport) { }
+            val asked = currentTime
+            advanceTimeBy(120.seconds)
+            assertEquals("$policy", listOf(asked + 6_000), verdicts)
+        }
+    }
+
+    @Test
+    fun noTextMeansNoWelcome() = runTest {
+        val cluster = GreetedCluster(scope = this)
+        greeting(WelcomePolicy.ON_TIMEOUT, welcomeText = null).open(session(), cluster.transport) { }
+
+        advanceTimeBy(120.seconds)
+
+        assertEquals(listOf(0x0A, 0x0A), cluster.commands.map { it.first })
+    }
+
+    @Test
+    fun theWelcomeIsNotReportedAsAnEnabledFallback() = runTest {
+        recordLog().use { recorded ->
+            greeting(WelcomePolicy.ON_TIMEOUT).open(session(), createPrimedTransport()) { }
+
+            assertTrue(recorded.lines.none { it.startsWith("SAB_MODE fallbacks enabled") })
+            assertTrue("${recorded.lines}", "SAB_MODE welcome for this session: ON_TIMEOUT" in recorded.lines)
+        }
+    }
+
+    // --- Closing -------------------------------------------------------------------------------
+
+    /** A cluster that takes every kind of frame, and that can go [mute]. */
+    private inner class ClosingCluster {
+        val frames = mutableListOf<ByteArray>()
+        val linkWasUp = mutableListOf<Boolean>()
+        var mute = false
+        val transport = createPrimedTransport().also { transport ->
+            transport.setCharacteristicValue(SabGattUuids.CHAR_DISPLAY_CAPABILITY, byteArrayOf(0x07))
+            val answering = transport.onCharacteristicWrite
+            transport.onCharacteristicWrite = { uuid, payload ->
+                if (uuid == SabGattUuids.CHAR_DATA_COMM_COMMAND) {
+                    frames += payload.clone()
+                    linkWasUp += transport.connectionState.value is BleConnectionState.Connected
+                }
+                if (!mute) answering?.invoke(uuid, payload)
+            }
+        }
+
+        fun commandsFrom(index: Int) = frames.drop(index).map { it[0].toInt() }
+    }
+
+    @Test
+    fun `the farewell goes out before the transport closes`() = runTest {
+        val (pipeline, _) = pipeline(withFarewell = true)
+        val cluster = ClosingCluster()
+        val session = session()
+        pipeline.open(session, cluster.transport) { }
+        cluster.transport.notifyMode(0x09)
+        runCurrent()
+        val before = cluster.frames.size
+
+        session.close(CloseReason.DISCONNECT)
+
+        assertEquals(listOf(3, 2, 1), cluster.commandsFrom(before))
+        assertTrue(cluster.linkWasUp.all { it })
+        assertTrue(cluster.transport.connectionState.value is BleConnectionState.Disconnected)
+    }
+
+    @Test
+    fun `the five second refresh does not write during it`() = runTest {
+        val (pipeline, _) = pipeline(withFarewell = true)
+        val cluster = ClosingCluster()
+        val session = session()
+        pipeline.open(session, cluster.transport) { }
+        cluster.transport.notifyMode(0x09)
+        advanceTimeBy(4_900.milliseconds)
+        val before = cluster.frames.size
+        cluster.mute = true
+
+        session.close(CloseReason.DISCONNECT)
+
+        assertEquals(listOf(3, 2, 1), cluster.commandsFrom(before))
+    }
+
+    @Test
+    fun `no SAB_MODE request goes out during the farewell`() = runTest {
+        for (fallbacks in listOf(SabModeFallbacks(), SabModeFallbacks(rerequestOnHuMode = true))) {
+            val retry = SabModeRetry(timeout = 5.seconds)
+            val (pipeline, _) = pipeline(sabModeRetry = retry, sabModeFallbacks = fallbacks, withFarewell = true)
+            val cluster = ClosingCluster()
+            val session = session()
+            pipeline.open(session, cluster.transport) { }
+            advanceTimeBy(if (fallbacks.rerequestOnHuMode) 1_000.milliseconds else 4_900.milliseconds)
+            val before = cluster.frames.size
+            cluster.mute = true
+            if (fallbacks.rerequestOnHuMode) backgroundScope.launch {
+                kotlinx.coroutines.delay(500)
+                cluster.transport.notifyMode(0x0A)
+            }
+
+            session.close(CloseReason.DISCONNECT)
+
+            assertEquals("$fallbacks", listOf(3, 2), cluster.commandsFrom(before))
+            assertFalse(retry.isWindowOpen)
+        }
+    }
+
+    @Test
+    fun `without a farewell nothing is written on closing`() = runTest {
+        val (pipeline, _) = pipeline()
+        val cluster = ClosingCluster()
+        val session = session()
+        pipeline.open(session, cluster.transport) { }
+        cluster.transport.notifyMode(0x09)
+        runCurrent()
+        val before = cluster.frames.size
+
+        session.close(CloseReason.DISCONNECT)
+
+        assertEquals(before, cluster.frames.size)
     }
 
     private companion object {

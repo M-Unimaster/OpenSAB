@@ -15,7 +15,12 @@ sealed interface SabSessionState {
         override val attempt: SessionAttemptId? = null
     }
 
-    data class Connecting(val step: ConnectionStep, override val attempt: SessionAttemptId? = null) : SabSessionState
+    /** [recovering] in every stage of getting back a link that was lost, so nobody takes it for a first connection. */
+    data class Connecting(
+        val step: ConnectionStep,
+        override val attempt: SessionAttemptId? = null,
+        val recovering: Boolean = false
+    ) : SabSessionState
 
     data class Connected(
         val vehicle: KnownVehicle,
@@ -25,6 +30,10 @@ sealed interface SabSessionState {
 
     data class Error(val cause: Throwable, override val attempt: SessionAttemptId? = null) : SabSessionState
 }
+
+/** Whether there is a motorcycle to show, its link up or being recovered. What needs the link asks for Connected. */
+val SabSessionState.hasMotorcycle: Boolean
+    get() = this is SabSessionState.Connected || (this is SabSessionState.Connecting && recovering)
 
 /**
  * The stages [SabSessionState.Connecting] walks through, named rather than worded.
@@ -41,5 +50,8 @@ enum class ConnectionStep {
     STARTING_ADAPTERS,
 
     /** Between a failed attempt and the next one, while the motorcycle is still linked. */
-    WAITING_TO_RETRY
+    WAITING_TO_RETRY,
+
+    /** The link of a connected session dropped, and nothing has answered yet. */
+    RECOVERING_LINK
 }

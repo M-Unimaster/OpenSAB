@@ -2,6 +2,8 @@ package com.opensab.app.source.music
 
 import com.opensab.domain.music.MediaSessionSnapshot
 import com.opensab.domain.music.MediaSessionSource
+import com.opensab.domain.music.PauseHandle
+import com.opensab.domain.music.PlaybackStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -142,6 +144,8 @@ class FakeMediaSessionSource : MediaSessionSource {
         private set
     var pauseCount = 0
         private set
+    /** Whose handle was resumed. */
+    val resumed = mutableListOf<String>()
     var skipNextCount = 0
         private set
     var skipPrevCount = 0
@@ -171,6 +175,20 @@ class FakeMediaSessionSource : MediaSessionSource {
 
     override fun pause() {
         pauseCount++
+    }
+
+    override fun pauseHandle(): PauseHandle? = activeSession.value?.let { bound ->
+        object : PauseHandle {
+            override fun isPlaying() = bound.status == PlaybackStatus.PLAYING
+
+            override fun pause() {
+                pauseCount++
+            }
+
+            override fun resume() {
+                resumed += bound.packageName
+            }
+        }
     }
 
     override fun skipToNext() {

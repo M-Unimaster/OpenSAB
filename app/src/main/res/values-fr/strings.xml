@@ -81,6 +81,7 @@
     <string name="scan_button_start">Rechercher des motos</string>
     <string name="scan_button_stop">Arrêter la recherche</string>
     <string name="scan_saved_motorcycles">Motos enregistrées (%1$d)</string>
+    <string name="scan_bonded_motorcycles">Déjà associées à ce téléphone</string>
     <string name="scan_nearby_devices">Appareils à proximité (%1$d)</string>
     <string name="scan_searching_placeholder">Recherche de tableaux de bord Honda BTU…</string>
     <string name="scan_idle_placeholder">Touche « Rechercher » pour trouver les motos à proximité</string>
@@ -93,12 +94,21 @@
     <string name="scan_error_bond_failed">Impossible d\'associer la moto. Vérifie que le contact est mis et qu\'elle est en mode association.</string>
     <string name="scan_error_bond_failed_detail">%1$s. Oublie la moto dans les paramètres Bluetooth et réessaie.</string>
     <string name="scan_error_bond_timeout">L\'association avec la moto n\'a pas abouti. Accepte la demande sur le téléphone et vérifie que le tableau de bord est allumé.</string>
+    <string name="scan_error_not_bonded">Ce téléphone n\'est plus associé à la moto</string>
     <string name="scan_error_transport_unreachable">Moto injoignable. Vérifie que le contact est mis et qu\'elle est à portée.</string>
+    <string name="scan_error_cluster_reset_required">La moto est liée à une autre installation. Supprime le téléphone dans le menu Bluetooth du tableau de bord, retire la moto des paramètres Bluetooth d\'Android et refais l\'association.</string>
+    <string name="scan_error_security_key_rejected">La moto n\'a pas accepté la clé enregistrée. Coupe et remets le contact, puis réessaie. Si cela se reproduit, supprime le téléphone dans le menu Bluetooth du tableau de bord et refais l\'association.</string>
+    <string name="scan_error_handlebar_rejected">La moto n\'a pas accepté les commandes du guidon. Coupe et remets le contact, puis réessaie.</string>
     <string name="scan_error_pipeline_failed">Échec de la connexion. Réessaie.</string>
     <string name="scan_error_pipeline_failed_detail">Échec de la connexion : %1$s</string>
+    <string name="connection_problem_title">Connexion impossible avec %1$s</string>
+    <string name="connection_problem_open_bluetooth">Ouvrir les paramètres Bluetooth</string>
+    <string name="connection_problem_retry">Réessayer</string>
+    <string name="connection_problem_pair_again">Associer à nouveau</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_disconnect_button">Se déconnecter de la moto</string>
+    <string name="dashboard_stop_reconnecting">Arrêter la reconnexion</string>
     <string name="dashboard_status_connected">Connectée</string>
     <string name="dashboard_status_disconnected">Non connectée</string>
     <string name="dashboard_options">Options de la moto</string>
@@ -114,6 +124,7 @@
     <string name="dashboard_step_running_assignment">Préparation des commandes au guidon…</string>
     <string name="dashboard_step_starting_adapters">Presque prêt…</string>
     <string name="dashboard_step_waiting_to_retry">Échec de la connexion, nouvel essai</string>
+    <string name="dashboard_step_recovering_link">Reconnexion à la moto</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Réglages</string>
@@ -182,7 +193,7 @@
     <string name="settings_auto_connect_title">Connexion automatique à la moto</string>
     <string name="settings_auto_connect_desc">Lance la connexion dès que la liaison Bluetooth Honda est détectée</string>
     <string name="settings_auto_disconnect_title">Déconnexion automatique à l\'arrêt</string>
-    <string name="settings_auto_disconnect_desc">Arrête le service en arrière-plan quand la liaison avec la moto est perdue</string>
+    <string name="settings_auto_disconnect_desc">Si la moto s\'éteint, ferme la session après une minute de tentatives</string>
     <string name="riding_profile_title">Profil de conduite</string>
     <string name="riding_profile_desc">Propose des réglages selon la façon dont tu portes le téléphone</string>
     <string name="riding_profile_mount">Support</string>
@@ -198,7 +209,7 @@
     <string name="settings_sab_mode_wait_title">Attente de l\'écran de la moto</string>
     <string name="settings_sab_mode_wait_desc">Temps d\'attente avant que l\'appli signale que le tableau de bord n\'a pas cédé son écran</string>
     <string name="settings_reset_keys_title">Réinitialiser les clés de session</string>
-    <string name="settings_reset_keys_desc">Supprime les clés de session enregistrées. La moto peut refuser la connexion tant que son propre appairage n\'est pas réinitialisé</string>
+    <string name="settings_reset_keys_desc">Supprime les clés de session enregistrées. La moto peut refuser la connexion tant que son propre appairage n\'est pas réinitialisé. Cela inclut les clés des motos oubliées</string>
 
     <string name="settings_category_paired_vehicles">Motos associées (%1$d)</string>
     <string name="settings_no_paired_vehicles">Aucune moto enregistrée pour l\'instant. Connecte-toi à une moto pour enregistrer son profil.</string>
@@ -257,6 +268,13 @@
     <string name="settings_category_navigation">Navigation et GPS (guidage)</string>
     <string name="settings_intercept_gps_title">Lire les notifications GPS</string>
     <string name="settings_intercept_gps_desc">Récupère les indications de Google Maps, Organic Maps, CoMaps et OsmAnd pour le tableau de bord. Aussi de calimoto, vérifié uniquement avec des notifications en anglais</string>
+    <string name="settings_nav_strip_title">Prochain virage sur les autres pages</string>
+    <string name="settings_nav_strip_always">Toujours</string>
+    <string name="settings_nav_strip_when_needed">Nouveaux</string>
+    <string name="settings_nav_strip_off">Non</string>
+    <string name="settings_nav_strip_always_desc">Garde le prochain virage en bas du tableau de bord pendant le guidage</string>
+    <string name="settings_nav_strip_when_needed_desc">Affiche chaque nouveau virage pendant une minute</string>
+    <string name="settings_nav_strip_off_desc">Affiche les virages uniquement sur la page de navigation</string>
     <string name="gpx_route_title">Suivre un itinéraire GPX</string>
     <string name="gpx_route_desc">Choisis un fichier .gpx et le tableau de bord affiche la distance et le cap jusqu\'au point suivant, sans autre appli. Il n\'indique pas les virages, et une appli de navigation en cours de guidage est prioritaire.</string>
     <string name="gpx_route_pick">Choisir un fichier</string>
@@ -392,7 +410,14 @@
     <string name="settings_sab_mode_rerequest_title">Redemander à chaque HU_MODE</string>
     <string name="settings_sab_mode_rerequest_desc">Expérimental. Pendant la connexion, redemande l\'écran chaque fois que le tableau de bord signale son mode, jusqu\'à ce qu\'il le cède ou que 5 secondes s\'écoulent. S\'applique à la prochaine connexion</string>
     <string name="settings_project_without_grant_title">Afficher sans confirmation</string>
-    <string name="settings_project_without_grant_desc">Expérimental. Si le tableau de bord n\'a pas confirmé la cession 5 secondes après la connexion, envoie quand même les écrans. Ce que montre cette appli peut différer du tableau de bord. S\'applique à la prochaine connexion</string>
+    <string name="settings_project_without_grant_desc">Expérimental. Si le tableau de bord n\'a pas confirmé à la fin de l\'attente initiale, envoie quand même les écrans. L\'affichage de l\'app peut différer du tableau de bord. S\'applique à la prochaine connexion</string>
+    <string name="settings_welcome_title">Écran de bienvenue</string>
+    <string name="settings_welcome_off">Non</string>
+    <string name="settings_welcome_on_timeout">Si besoin</string>
+    <string name="settings_welcome_before_request">Toujours</string>
+    <string name="settings_welcome_off_desc">Demande seulement l\'écran. S\'applique à la prochaine connexion</string>
+    <string name="settings_welcome_on_timeout_desc">Si le tableau de bord n\'a pas cédé son écran après 5 secondes, envoie un message de bienvenue et redemande. S\'applique à la prochaine connexion</string>
+    <string name="settings_welcome_before_request_desc">Expérimental. Envoie un message de bienvenue avant de demander l\'écran. S\'applique à la prochaine connexion</string>
     <string name="settings_app_version_title">Version d\'OpenSAB</string>
     <string name="settings_app_version_desc">%1$s (Open Source Honda SAB)</string>
     <string name="settings_clean_room_badge">Clean room</string>
@@ -407,10 +432,12 @@
 
     <!-- Dialogs & Actions -->
     <string name="dialog_forget_vehicle_title">Oublier la moto ?</string>
-    <string name="dialog_forget_vehicle_desc">Veux-tu vraiment supprimer le profil de %1$s (%2$s) ? Il faudra refaire l\'association.</string>
+    <string name="dialog_forget_vehicle_desc">Supprimer le profil de %1$s (%2$s) ? Sa clé de sécurité est conservée, pour que tu puisses la rajouter sans réinitialiser le tableau de bord.</string>
+    <string name="dialog_forget_vehicle_erase_key">Supprimer aussi la clé de sécurité</string>
+    <string name="dialog_forget_vehicle_erase_key_warning">Il faudra réinitialiser la connexion sur le tableau de bord</string>
     <string name="dialog_action_forget">Oublier</string>
     <string name="dialog_reset_keys_title">Réinitialiser les clés de session ?</string>
-    <string name="dialog_reset_keys_desc">Cela supprime les clés de session enregistrées pour toutes les motos. Un nouvel échange de clés n\'a lieu que si la moto le demande : si elle garde encore sa part de la clé, elle peut refuser la connexion tant que son propre appairage n\'est pas réinitialisé.</string>
+    <string name="dialog_reset_keys_desc">Cela supprime les clés de session enregistrées pour toutes les motos. Un nouvel échange de clés n\'a lieu que si la moto le demande : si elle garde encore sa part de la clé, elle peut refuser la connexion tant que son propre appairage n\'est pas réinitialisé. Cela inclut les clés des motos oubliées.</string>
     <string name="dialog_action_reset_keys">Réinitialiser les clés</string>
     <string name="dialog_reset_defaults_title">Rétablir les réglages par défaut ?</string>
     <string name="dialog_reset_defaults_desc">Toutes les préférences de l\'appli reviendront à leurs valeurs d\'origine.</string>
@@ -468,6 +495,9 @@
     <string name="notification_channel_name">Liaison OpenSAB avec la moto</string>
     <string name="notification_channel_desc">Affiche en permanence l\'état de la connexion avec ta moto</string>
     <string name="notification_connecting_text">Connexion à la moto…</string>
+    <string name="notification_reconnecting_text">Reconnexion à la moto</string>
+    <string name="resume_notice_title">Moto connectée</string>
+    <string name="resume_notice_text">Touchez pour reprendre</string>
     <string name="notification_connected_text">Connecté à la moto Honda</string>
     <string name="notification_title">OpenSAB connecté</string>
 
@@ -542,6 +572,7 @@
     <string name="riding_dash_from_handlebar">Ou maintiens la droite enfoncée au guidon quelques secondes pour entrer dans OpenSAB</string>
     <string name="riding_dash_unconfirmed">Le tableau de bord n\'a pas confirmé qu\'il affiche ce menu</string>
     <string name="riding_dash_behind">Le tableau de bord affiche peut-être encore la page précédente</string>
+    <string name="riding_dash_indicators_only">Ce tableau de bord n\'affiche que des témoins</string>
     <string name="riding_arrival">Arrivée %1$s</string>
     <string name="riding_muted">Son coupé</string>
     <string name="riding_call_ringing">Appel entrant</string>
@@ -590,8 +621,8 @@
     <string name="speech_root_navigation_help">Appuie sur %1$s pour ouvrir la recherche de destination.</string>
     <string name="speech_root_navigation_guiding">Navigation, guidage en cours</string>
     <string name="speech_root_navigation_guiding_help">Appuie sur %1$s pour ouvrir le guidage.</string>
-    <string name="speech_root_stop_navigation">Arrêter la navigation</string>
-    <string name="speech_root_stop_navigation_help">Appuie sur %1$s pour terminer le trajet.</string>
+    <string name="speech_nav_stop">Arrêter la navigation</string>
+    <string name="speech_nav_stop_help">Appuie sur %1$s pour terminer le trajet.</string>
     <string name="speech_root_call">Téléphone</string>
     <string name="speech_root_call_help">Appuie sur %1$s pour ouvrir le menu des appels.</string>
     <string name="speech_root_message_unread">Messages, message de %1$s</string>
@@ -693,7 +724,8 @@
     <string name="speech_help_volume_without_arrows">Appuie sur %1$s pour couper le son, ou sur %2$s pour revenir.</string>
     <string name="speech_help_volume_muted_without_arrows">Appuie sur %1$s pour remettre le son, ou sur %2$s pour revenir.</string>
     <string name="speech_help_weather_no_data">Pas encore de données. Appuie sur %1$s pour les demander, ou sur %2$s pour revenir.</string>
-    <string name="speech_help_navigation">Appuie sur %1$s pour entendre l\'indication, ou sur %2$s pour revenir. %5$s et %6$s, volume.</string>
+    <string name="speech_help_navigation">Appuie sur %1$s pour entendre l\'indication, ou sur %2$s pour revenir. %5$s et %6$s, option pour terminer le trajet.</string>
+    <string name="speech_help_navigation_without_stop">Appuie sur %1$s pour entendre l\'indication, ou sur %2$s pour revenir.</string>
     <string name="speech_help_leave">Appuie sur %2$s pour revenir.</string>
     <string name="speech_help_list">%5$s et %6$s pour te déplacer. Appuie sur %2$s pour revenir.</string>
     <string name="speech_help_voice_results">%5$s et %6$s pour en voir d\'autres. Appuie sur %2$s pour redire le nom.</string>
@@ -843,6 +875,8 @@
     <string name="cluster_listen_open_app">Ouvre OpenSAB (micro)</string>
     <string name="cluster_loading">Chargement</string>
     <string name="cluster_music_error">Erreur de l\'appli</string>
+    <string name="cluster_welcome_connecting">Connexion</string>
+    <string name="cluster_call_incoming">Appel entrant</string>
     <string name="cluster_header_ride">Trajet</string>
     <string name="cluster_ride_recording">Enregistrement</string>
     <string name="cluster_ride_paused">En pause</string>

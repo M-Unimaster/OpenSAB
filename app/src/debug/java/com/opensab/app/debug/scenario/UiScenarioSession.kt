@@ -79,12 +79,17 @@ class UiScenarioSession(
 
     override val state: StateFlow<SabSessionState> = controller.state
     override val abandoned = controller.abandoned
+    override val failure = controller.failure
+    override fun dismissFailure(attempt: SessionAttemptId) = controller.dismissFailure(attempt)
 
     override fun start(macAddress: String, origin: SessionOrigin, attempt: SessionAttemptId?) =
         controller.submit(SessionCommand.Start(macAddress, origin, nextStartId.getAndIncrement(), attempt))
 
     override fun stop(origin: SessionOrigin, confirmedFor: SessionAttemptId?) =
         controller.submit(SessionCommand.Disconnect(origin, nextStartId.getAndIncrement(), confirmedFor))
+
+    override fun stopRecovering(origin: SessionOrigin, attempt: SessionAttemptId) =
+        controller.submit(SessionCommand.StopRecovering(origin, nextStartId.getAndIncrement(), attempt))
 
     /** Lets the attempt through the stage it is waiting at. Throws if no attempt is waiting. */
     fun advance() = release(Result.success(Unit))
@@ -105,7 +110,7 @@ class UiScenarioSession(
             transport: GattTransport,
             report: (ConnectionStep) -> Unit,
         ): SabSessionState.Connected {
-            for (step in ConnectionStep.entries - ConnectionStep.WAITING_TO_RETRY) {
+            for (step in ConnectionStep.entries - setOf(ConnectionStep.WAITING_TO_RETRY, ConnectionStep.RECOVERING_LINK)) {
                 report(step)
                 gate.receive().getOrThrow()
             }

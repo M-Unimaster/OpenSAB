@@ -32,6 +32,8 @@ import com.opensab.cluster.ride.RideActionsPageProvider
 import com.opensab.cluster.ride.RidePageProvider
 import com.opensab.cluster.rootmenu.RootMenuItem
 import com.opensab.cluster.rootmenu.RootMenuPageProvider
+import com.opensab.cluster.speech.ListeningMonitor
+import com.opensab.cluster.speech.ListeningTarget
 import com.opensab.cluster.text.ClusterPresentation
 import com.opensab.cluster.text.RideFigures
 import com.opensab.cluster.weather.WeatherPageProvider
@@ -115,6 +117,8 @@ class DefaultPageProviderFactory(
     private val onChoosingStateChanged: (Boolean) -> Unit,
     /** Shows OpenSAB on the phone, if Android lets it. It must not throw. */
     private val bringAppToFront: () -> Unit,
+    /** Told when a page listens and what for. */
+    private val listening: ListeningMonitor = ListeningMonitor(),
 ) : PageProviderFactory {
 
     private val callPageInstance: CallPageProvider by lazy {
@@ -169,7 +173,8 @@ class DefaultPageProviderFactory(
             navInstruction = navManager.currentInstruction,
             copy = presentation.text,
             navigationManager = navManager,
-            volumeSource = volumeSource
+            volumeSource = volumeSource,
+            navigationStop = navigationStop
         )
     }
 
@@ -193,7 +198,7 @@ class DefaultPageProviderFactory(
 
     override fun messagePage(): MessagePageProvider = messagePageInstance
 
-    override fun liveNavPage(): NavigationPageProvider = liveNavPageInstance
+    override fun liveNavPage(): NavigationPageProvider = liveNavPageInstance.also { it.showTurn() }
 
     override fun navMenuPage(): NavMenuPageProvider = navMenuPageInstance
 
@@ -227,7 +232,6 @@ class DefaultPageProviderFactory(
                     )
                     RootMenuItem.RIDE -> createRidePage()
                     RootMenuItem.GARAGE -> garagePageInstance
-                    RootMenuItem.STOP_NAVIGATION -> error("It stops the guidance and opens no page")
                 }
             }
         )
@@ -299,7 +303,7 @@ class DefaultPageProviderFactory(
     internal fun createCallDialPage(seed: DialSeed): CallDialPageProvider =
         CallDialPageProvider(
             seed = seed,
-            recognizer = speechRecognizer,
+            recognizer = listening.watch(speechRecognizer, ListeningTarget.PHONE),
             directory = contactDirectory,
             dialer = callDialer,
             activeCall = callManager.activeCall,
@@ -310,7 +314,7 @@ class DefaultPageProviderFactory(
     internal fun createMessageContactSelectPage(seed: DialSeed): MessageContactSelectPageProvider =
         MessageContactSelectPageProvider(
             seed = seed,
-            recognizer = speechRecognizer,
+            recognizer = listening.watch(speechRecognizer, ListeningTarget.MESSAGE),
             directory = contactDirectory,
             composePageFactory = { target -> createMessageComposePage(target) },
             copy = presentation.text,
@@ -320,7 +324,7 @@ class DefaultPageProviderFactory(
     internal fun createMessageComposePage(target: CallTarget): MessageComposePageProvider =
         MessageComposePageProvider(
             target = target,
-            recognizer = speechRecognizer,
+            recognizer = listening.watch(speechRecognizer, ListeningTarget.MESSAGE),
             smsSender = smsSender,
             sentLinger = sentLinger,
             copy = presentation.text,
@@ -340,7 +344,7 @@ class DefaultPageProviderFactory(
 
     internal fun createMessageReplyPage(): MessageReplyPageProvider =
         MessageReplyPageProvider(
-            recognizer = speechRecognizer,
+            recognizer = listening.watch(speechRecognizer, ListeningTarget.MESSAGE),
             messageSource = messageSource,
             sentLinger = sentLinger,
             copy = presentation.text,
@@ -351,7 +355,7 @@ class DefaultPageProviderFactory(
 
     internal fun createNavVoiceSearchPage(): NavVoiceSearchPageProvider =
         NavVoiceSearchPageProvider(
-            recognizer = speechRecognizer,
+            recognizer = listening.watch(speechRecognizer, ListeningTarget.NAVIGATION),
             launcher = navigationLauncher,
             unlockSource = deviceUnlockSource,
             navInstructionFlow = navManager.currentInstruction,

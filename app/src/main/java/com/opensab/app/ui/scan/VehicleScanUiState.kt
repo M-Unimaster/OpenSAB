@@ -21,7 +21,19 @@ sealed interface ScanError {
      */
     data object BondTimedOut : ScanError
 
+    /** The phone has forgotten the motorcycle, and nobody asked it to pair. */
+    data object NotBonded : ScanError
+
     data object TransportUnreachable : ScanError
+
+    /** The cluster is paired with an installation whose key this phone does not have. */
+    data object ClusterResetRequired : ScanError
+
+    /** The cluster turned down the stored key. It can be passing, so the key is still kept. */
+    data object SecurityKeyRejected : ScanError
+
+    /** The cluster refused the handlebar or mode records, and without them there is no session. */
+    data object HandlebarRejected : ScanError
 
     /** The handshake pipeline failed with the link already open. */
     data class PipelineFailed(val detail: String?) : ScanError
@@ -35,8 +47,12 @@ sealed interface ScanError {
 
 data class VehicleScanUiState(
     val isScanning: Boolean = false,
+    /** Found by the scan, without what [knownVehicles] or [bondedDevices] already list. */
     val scannedDevices: List<ScannedDevice> = emptyList(),
     val knownVehicles: List<KnownVehicle> = emptyList(),
+
+    /** Motorcycles this phone is paired with and [knownVehicles] does not list. */
+    val bondedDevices: List<ScannedDevice> = emptyList(),
     val pairingAddress: String? = null,
 
     /** Where the attempt on [pairingAddress] is; null while the phone is still pairing. */

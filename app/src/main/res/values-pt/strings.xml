@@ -81,6 +81,7 @@
     <string name="scan_button_start">Procurar motas</string>
     <string name="scan_button_stop">Parar procura</string>
     <string name="scan_saved_motorcycles">Motas guardadas (%1$d)</string>
+    <string name="scan_bonded_motorcycles">Já emparelhadas com este telemóvel</string>
     <string name="scan_nearby_devices">Dispositivos próximos (%1$d)</string>
     <string name="scan_searching_placeholder">À procura de painéis Honda BTU…</string>
     <string name="scan_idle_placeholder">Toca em «Procurar motas» para encontrar motas próximas</string>
@@ -93,12 +94,21 @@
     <string name="scan_error_bond_failed">Não foi possível emparelhar com a mota. Confirma que está ligada e em modo de emparelhamento.</string>
     <string name="scan_error_bond_failed_detail">%1$s. Esquece a mota nas definições de Bluetooth e tenta de novo.</string>
     <string name="scan_error_bond_timeout">O emparelhamento com a mota não chegou ao fim. Aceita o pedido no telemóvel e confirma que o painel está ligado.</string>
+    <string name="scan_error_not_bonded">Este telemóvel já não está emparelhado com a mota</string>
     <string name="scan_error_transport_unreachable">Não foi possível chegar à mota. Confirma que está ligada e ao alcance.</string>
+    <string name="scan_error_cluster_reset_required">A mota está ligada a outra instalação. Apaga o telemóvel no menu Bluetooth do painel, remove a mota nas definições de Bluetooth do Android e emparelha de novo.</string>
+    <string name="scan_error_security_key_rejected">A mota não aceitou a chave guardada. Desliga e liga a ignição e tenta de novo. Se voltar a acontecer, apaga o telemóvel no menu Bluetooth do painel e emparelha de novo.</string>
+    <string name="scan_error_handlebar_rejected">A mota não aceitou os comandos do guiador. Desliga e liga a ignição e tenta de novo.</string>
     <string name="scan_error_pipeline_failed">A ligação falhou. Tenta de novo.</string>
     <string name="scan_error_pipeline_failed_detail">A ligação falhou: %1$s</string>
+    <string name="connection_problem_title">Não foi possível ligar a %1$s</string>
+    <string name="connection_problem_open_bluetooth">Abrir definições de Bluetooth</string>
+    <string name="connection_problem_retry">Tentar de novo</string>
+    <string name="connection_problem_pair_again">Emparelhar novamente</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_disconnect_button">Desligar da mota</string>
+    <string name="dashboard_stop_reconnecting">Parar de tentar ligar</string>
     <string name="dashboard_status_connected">Conectada</string>
     <string name="dashboard_status_disconnected">Sem ligação</string>
     <string name="dashboard_options">Opções da mota</string>
@@ -114,6 +124,7 @@
     <string name="dashboard_step_running_assignment">A preparar os botões do guiador…</string>
     <string name="dashboard_step_starting_adapters">Quase pronto…</string>
     <string name="dashboard_step_waiting_to_retry">A ligação falhou, nova tentativa</string>
+    <string name="dashboard_step_recovering_link">A restabelecer a ligação à mota</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Definições</string>
@@ -182,7 +193,7 @@
     <string name="settings_auto_connect_title">Ligação automática à mota</string>
     <string name="settings_auto_connect_desc">Inicia a ligação assim que deteta a ligação Bluetooth da Honda</string>
     <string name="settings_auto_disconnect_title">Terminar a ligação ao desligar a mota</string>
-    <string name="settings_auto_disconnect_desc">Para o serviço em segundo plano quando se perde a ligação à mota</string>
+    <string name="settings_auto_disconnect_desc">Se a mota se desligar, termina a sessão após um minuto de tentativas</string>
     <string name="riding_profile_title">Perfil de condução</string>
     <string name="riding_profile_desc">Propõe definições conforme levas o telemóvel</string>
     <string name="riding_profile_mount">Suporte</string>
@@ -198,7 +209,7 @@
     <string name="settings_sab_mode_wait_title">Espera pelo ecrã do painel</string>
     <string name="settings_sab_mode_wait_desc">Quanto tempo a app espera que o painel ceda o ecrã antes de avisar que não o fez</string>
     <string name="settings_reset_keys_title">Repor chaves de sessão</string>
-    <string name="settings_reset_keys_desc">Elimina as chaves de sessão guardadas. A mota pode recusar a ligação até o emparelhamento dela também ser reposto</string>
+    <string name="settings_reset_keys_desc">Elimina as chaves de sessão guardadas. A mota pode recusar a ligação até o emparelhamento dela também ser reposto. Inclui as chaves das motas esquecidas</string>
 
     <string name="settings_category_paired_vehicles">Motas emparelhadas (%1$d)</string>
     <string name="settings_no_paired_vehicles">Ainda não há motas guardadas. Liga-te a uma mota para guardar o perfil dela.</string>
@@ -257,6 +268,13 @@
     <string name="settings_category_navigation">Navegação e GPS (indicações)</string>
     <string name="settings_intercept_gps_title">Ler notificações de GPS</string>
     <string name="settings_intercept_gps_desc">Leva para o painel as indicações do Google Maps, Organic Maps, CoMaps e OsmAnd. Também do calimoto, verificado apenas com notificações em inglês</string>
+    <string name="settings_nav_strip_title">Próxima viragem noutras páginas</string>
+    <string name="settings_nav_strip_always">Sempre</string>
+    <string name="settings_nav_strip_when_needed">Novas</string>
+    <string name="settings_nav_strip_off">Não</string>
+    <string name="settings_nav_strip_always_desc">Mantém a próxima viragem na parte inferior do painel durante a navegação</string>
+    <string name="settings_nav_strip_when_needed_desc">Mostra cada nova viragem durante um minuto</string>
+    <string name="settings_nav_strip_off_desc">Mostra as viragens só na página de navegação</string>
     <string name="gpx_route_title">Seguir um percurso GPX</string>
     <string name="gpx_route_desc">Escolhe um ficheiro .gpx e o painel mostra a distância e o rumo até ao ponto seguinte, sem outra app. Não indica as curvas, e uma app de navegação que esteja a guiar tem prioridade.</string>
     <string name="gpx_route_pick">Escolher ficheiro</string>
@@ -392,7 +410,14 @@
     <string name="settings_sab_mode_rerequest_title">Voltar a pedir em cada HU_MODE</string>
     <string name="settings_sab_mode_rerequest_desc">Experimental. Durante a ligação, volta a pedir o ecrã sempre que o painel comunica o seu modo, até o ceder ou passarem 5 segundos. Aplica-se a partir da próxima ligação</string>
     <string name="settings_project_without_grant_title">Projetar sem confirmação</string>
-    <string name="settings_project_without_grant_desc">Experimental. Se o painel não confirmar a cedência 5 segundos depois de ligar, envia os ecrãs na mesma. O que esta app mostra pode não coincidir com o painel. Aplica-se a partir da próxima ligação</string>
+    <string name="settings_project_without_grant_desc">Experimental. Se o painel não confirmar até ao fim da espera inicial, envia os ecrãs na mesma. O que a app mostra pode não coincidir com o painel. Aplica-se na próxima ligação</string>
+    <string name="settings_welcome_title">Ecrã de boas-vindas</string>
+    <string name="settings_welcome_off">Não</string>
+    <string name="settings_welcome_on_timeout">Se preciso</string>
+    <string name="settings_welcome_before_request">Sempre</string>
+    <string name="settings_welcome_off_desc">Só pede o ecrã. Aplica-se na próxima ligação</string>
+    <string name="settings_welcome_on_timeout_desc">Se o painel não ceder o ecrã em 5 segundos, envia as boas-vindas e volta a pedir. Aplica-se na próxima ligação</string>
+    <string name="settings_welcome_before_request_desc">Experimental. Envia as boas-vindas antes de pedir o ecrã. Aplica-se na próxima ligação</string>
     <string name="settings_app_version_title">Versão do OpenSAB</string>
     <string name="settings_app_version_desc">%1$s (Open Source Honda SAB)</string>
     <string name="settings_clean_room_badge">Clean room</string>
@@ -407,10 +432,12 @@
 
     <!-- Dialogs & Actions -->
     <string name="dialog_forget_vehicle_title">Esquecer a mota?</string>
-    <string name="dialog_forget_vehicle_desc">Queres mesmo eliminar o perfil de %1$s (%2$s)? Terás de emparelhar de novo.</string>
+    <string name="dialog_forget_vehicle_desc">Eliminar o perfil de %1$s (%2$s)? A chave de segurança é guardada, para poderes voltar a adicioná-la sem repor o painel.</string>
+    <string name="dialog_forget_vehicle_erase_key">Apagar também a chave de segurança</string>
+    <string name="dialog_forget_vehicle_erase_key_warning">Terás de repor a ligação no painel</string>
     <string name="dialog_action_forget">Esquecer</string>
     <string name="dialog_reset_keys_title">Repor as chaves de sessão?</string>
-    <string name="dialog_reset_keys_desc">Isto elimina as chaves de sessão guardadas de todas as motas. Só há uma nova troca de chaves se a mota a pedir: se ainda guardar a sua parte da chave, pode recusar a ligação até o emparelhamento dela ser reposto.</string>
+    <string name="dialog_reset_keys_desc">Isto elimina as chaves de sessão guardadas de todas as motas. Só há uma nova troca de chaves se a mota a pedir: se ainda guardar a sua parte da chave, pode recusar a ligação até o emparelhamento dela ser reposto. Inclui as chaves das motas esquecidas.</string>
     <string name="dialog_action_reset_keys">Repor chaves</string>
     <string name="dialog_reset_defaults_title">Repor os valores predefinidos?</string>
     <string name="dialog_reset_defaults_desc">Todas as preferências da app voltam aos valores de origem.</string>
@@ -468,6 +495,9 @@
     <string name="notification_channel_name">Ligação do OpenSAB à mota</string>
     <string name="notification_channel_desc">Mostra sempre o estado da ligação à tua mota</string>
     <string name="notification_connecting_text">A ligar à mota…</string>
+    <string name="notification_reconnecting_text">A restabelecer a ligação à mota</string>
+    <string name="resume_notice_title">Mota ligada</string>
+    <string name="resume_notice_text">Toque para retomar</string>
     <string name="notification_connected_text">Ligado à mota Honda</string>
     <string name="notification_title">OpenSAB ligado</string>
 
@@ -542,6 +572,7 @@
     <string name="riding_dash_from_handlebar">Ou mantém premida a direita no guiador durante alguns segundos para entrar no OpenSAB</string>
     <string name="riding_dash_unconfirmed">O painel não confirmou que está a mostrar este menu</string>
     <string name="riding_dash_behind">O painel pode ainda estar a mostrar a página anterior</string>
+    <string name="riding_dash_indicators_only">Este painel só mostra indicadores</string>
     <string name="riding_arrival">Chegada %1$s</string>
     <string name="riding_muted">Sem som</string>
     <string name="riding_call_ringing">Chamada recebida</string>
@@ -590,8 +621,8 @@
     <string name="speech_root_navigation_help">Carrega %1$s para abrir a pesquisa de destinos.</string>
     <string name="speech_root_navigation_guiding">Navegação, a guiar</string>
     <string name="speech_root_navigation_guiding_help">Carrega %1$s para abrir a navegação.</string>
-    <string name="speech_root_stop_navigation">Parar navegação</string>
-    <string name="speech_root_stop_navigation_help">Carrega %1$s para terminar o percurso.</string>
+    <string name="speech_nav_stop">Parar navegação</string>
+    <string name="speech_nav_stop_help">Carrega %1$s para terminar o percurso.</string>
     <string name="speech_root_call">Telefone</string>
     <string name="speech_root_call_help">Carrega %1$s para abrir o menu de chamadas.</string>
     <string name="speech_root_message_unread">Mensagens, mensagem de %1$s</string>
@@ -693,7 +724,8 @@
     <string name="speech_help_volume_without_arrows">Carrega %1$s para tirar o som, ou %2$s para voltar.</string>
     <string name="speech_help_volume_muted_without_arrows">Carrega %1$s para repor o som, ou %2$s para voltar.</string>
     <string name="speech_help_weather_no_data">Ainda não há dados. Carrega %1$s para os pedir, ou %2$s para voltar.</string>
-    <string name="speech_help_navigation">Carrega %1$s para ouvir a indicação, ou %2$s para voltar. %5$s e %6$s, volume.</string>
+    <string name="speech_help_navigation">Carrega %1$s para ouvir a indicação, ou %2$s para voltar. %5$s e %6$s, opção para terminar o percurso.</string>
+    <string name="speech_help_navigation_without_stop">Carrega %1$s para ouvir a indicação, ou %2$s para voltar.</string>
     <string name="speech_help_leave">Carrega %2$s para voltar.</string>
     <string name="speech_help_list">%5$s e %6$s para te moveres. Carrega %2$s para voltar.</string>
     <string name="speech_help_voice_results">%5$s e %6$s para ver mais. Carrega %2$s para repetir o nome.</string>
@@ -843,6 +875,8 @@
     <string name="cluster_listen_open_app">Abre o OpenSAB (micro)</string>
     <string name="cluster_loading">A carregar</string>
     <string name="cluster_music_error">Erro da app</string>
+    <string name="cluster_welcome_connecting">A ligar</string>
+    <string name="cluster_call_incoming">Chamada recebida</string>
     <string name="cluster_header_ride">Viagem</string>
     <string name="cluster_ride_recording">A gravar</string>
     <string name="cluster_ride_paused">Em pausa</string>

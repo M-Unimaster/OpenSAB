@@ -3,6 +3,7 @@ package com.opensab.app.source.music
 import com.opensab.domain.music.MediaControllerAdapter
 import com.opensab.domain.music.MediaSessionSource
 import com.opensab.domain.music.MusicState
+import com.opensab.domain.music.PauseHandle
 import com.opensab.domain.music.PlaybackStatus
 import com.opensab.domain.music.TrackMetadata
 import com.opensab.domain.music.VolumeSource
@@ -237,12 +238,35 @@ class SystemMediaControllerAdapter(
 
     override fun pause() {
         Log.d("Media transport command: pause")
+        withdrawPlay()
+        sessionSource.pause()
+    }
+
+    override fun pauseHandle(): PauseHandle? {
+        val player = sessionSource.pauseHandle() ?: return null
+        return object : PauseHandle {
+            override fun isPlaying(): Boolean = player.isPlaying()
+
+            override fun pause() {
+                Log.d("Media transport command: pause through a handle")
+                withdrawPlay()
+                player.pause()
+            }
+
+            /** Not [play]: that one goes for the favourite app when this player is not the one in front. */
+            override fun resume() {
+                Log.d("Media transport command: resume through a handle")
+                player.resume()
+            }
+        }
+    }
+
+    private fun withdrawPlay() {
         // A pending Level 1 watchdog would read this pause as a failed resume and cold-start the music.
         level1EscalationJob?.cancel()
         level1EscalationJob = null
         pendingPlayJob?.cancel()
         pendingPlayJob = null
-        sessionSource.pause()
     }
 
     override fun togglePlayPause() {

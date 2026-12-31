@@ -81,6 +81,7 @@
     <string name="scan_button_start">Motorräder suchen</string>
     <string name="scan_button_stop">Suche beenden</string>
     <string name="scan_saved_motorcycles">Gespeicherte Motorräder (%1$d)</string>
+    <string name="scan_bonded_motorcycles">Bereits mit diesem Telefon gekoppelt</string>
     <string name="scan_nearby_devices">Geräte in der Nähe (%1$d)</string>
     <string name="scan_searching_placeholder">Suche nach Honda-BTU-Cockpits…</string>
     <string name="scan_idle_placeholder">Tippe auf „Motorräder suchen“, um Motorräder in der Nähe zu finden</string>
@@ -93,12 +94,21 @@
     <string name="scan_error_bond_failed">Kopplung mit dem Motorrad fehlgeschlagen. Prüfe, ob die Zündung an und der Kopplungsmodus aktiv ist.</string>
     <string name="scan_error_bond_failed_detail">%1$s. Entferne das Motorrad in den Bluetooth-Einstellungen und versuch es noch mal.</string>
     <string name="scan_error_bond_timeout">Die Kopplung wurde nicht abgeschlossen. Nimm die Kopplungsanfrage am Handy an und prüfe, ob das Cockpit eingeschaltet ist.</string>
+    <string name="scan_error_not_bonded">Dieses Telefon ist nicht mehr mit dem Motorrad gekoppelt</string>
     <string name="scan_error_transport_unreachable">Motorrad nicht erreichbar. Prüfe, ob es eingeschaltet und in Reichweite ist.</string>
+    <string name="scan_error_cluster_reset_required">Das Motorrad ist mit einer anderen Installation verbunden. Lösche das Handy im Bluetooth-Menü des Cockpits, entferne das Motorrad in den Bluetooth-Einstellungen von Android und kopple neu.</string>
+    <string name="scan_error_security_key_rejected">Das Motorrad hat den gespeicherten Schlüssel nicht akzeptiert. Schalte die Zündung aus und wieder ein und versuch es noch mal. Passiert es wieder, lösche das Handy im Bluetooth-Menü des Cockpits und kopple neu.</string>
+    <string name="scan_error_handlebar_rejected">Das Motorrad hat die Lenkertasten nicht akzeptiert. Schalte die Zündung aus und wieder ein und versuch es noch mal.</string>
     <string name="scan_error_pipeline_failed">Verbindung fehlgeschlagen. Versuch es noch mal.</string>
     <string name="scan_error_pipeline_failed_detail">Verbindung fehlgeschlagen: %1$s</string>
+    <string name="connection_problem_title">Keine Verbindung mit %1$s</string>
+    <string name="connection_problem_open_bluetooth">Bluetooth-Einstellungen öffnen</string>
+    <string name="connection_problem_retry">Erneut versuchen</string>
+    <string name="connection_problem_pair_again">Erneut koppeln</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_disconnect_button">Vom Motorrad trennen</string>
+    <string name="dashboard_stop_reconnecting">Verbindungsversuche beenden</string>
     <string name="dashboard_status_connected">Verbunden</string>
     <string name="dashboard_status_disconnected">Nicht verbunden</string>
     <string name="dashboard_options">Motorradoptionen</string>
@@ -114,6 +124,7 @@
     <string name="dashboard_step_running_assignment">Lenkertasten werden vorbereitet…</string>
     <string name="dashboard_step_starting_adapters">Fast fertig…</string>
     <string name="dashboard_step_waiting_to_retry">Verbindung fehlgeschlagen, neuer Versuch</string>
+    <string name="dashboard_step_recovering_link">Verbindung zum Motorrad wird wiederhergestellt</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Einstellungen</string>
@@ -182,7 +193,7 @@
     <string name="settings_auto_connect_title">Automatisch mit dem Motorrad verbinden</string>
     <string name="settings_auto_connect_desc">Startet die Verbindung, sobald die Honda-Bluetooth-Verbindung erkannt wird</string>
     <string name="settings_auto_disconnect_title">Beim Ausschalten automatisch trennen</string>
-    <string name="settings_auto_disconnect_desc">Beendet den Hintergrunddienst, wenn die Verbindung zum Motorrad abbricht</string>
+    <string name="settings_auto_disconnect_desc">Wenn das Motorrad ausgeht, endet die Sitzung nach einer Minute mit Verbindungsversuchen</string>
     <string name="riding_profile_title">Fahrprofil</string>
     <string name="riding_profile_desc">Schlägt Einstellungen vor, je nachdem, wo du das Handy hast</string>
     <string name="riding_profile_mount">Halterung</string>
@@ -198,7 +209,7 @@
     <string name="settings_sab_mode_wait_title">Auf das Cockpit-Display warten</string>
     <string name="settings_sab_mode_wait_desc">Wie lange die App wartet, bis das Cockpit sein Display übergibt, bevor sie meldet, dass es das nicht getan hat</string>
     <string name="settings_reset_keys_title">Sitzungsschlüssel zurücksetzen</string>
-    <string name="settings_reset_keys_desc">Löscht die gespeicherten Sitzungsschlüssel. Das Motorrad verweigert die Verbindung womöglich, bis auch seine eigene Kopplung zurückgesetzt ist</string>
+    <string name="settings_reset_keys_desc">Löscht die gespeicherten Sitzungsschlüssel. Das Motorrad verweigert die Verbindung womöglich, bis auch seine eigene Kopplung zurückgesetzt ist. Das gilt auch für die Schlüssel entfernter Motorräder</string>
 
     <string name="settings_category_paired_vehicles">Gekoppelte Motorräder (%1$d)</string>
     <string name="settings_no_paired_vehicles">Noch keine Motorräder gespeichert. Verbinde dich mit einem Motorrad, um sein Profil zu speichern.</string>
@@ -257,6 +268,13 @@
     <string name="settings_category_navigation">Navigation &amp; GPS (Abbiegehinweise)</string>
     <string name="settings_intercept_gps_title">GPS-Benachrichtigungen auslesen</string>
     <string name="settings_intercept_gps_desc">Übernimmt Abbiegehinweise aus Google Maps, Organic Maps, CoMaps und OsmAnd ins Cockpit. Auch aus calimoto, bisher nur mit englischen Benachrichtigungen geprüft</string>
+    <string name="settings_nav_strip_title">Nächste Abbiegung auf anderen Seiten</string>
+    <string name="settings_nav_strip_always">Immer</string>
+    <string name="settings_nav_strip_when_needed">Neue</string>
+    <string name="settings_nav_strip_off">Aus</string>
+    <string name="settings_nav_strip_always_desc">Zeigt die nächste Abbiegung während der Navigation unten im Cockpit</string>
+    <string name="settings_nav_strip_when_needed_desc">Zeigt jede neue Abbiegung eine Minute lang</string>
+    <string name="settings_nav_strip_off_desc">Zeigt Abbiegungen nur auf der Navigationsseite</string>
     <string name="gpx_route_title">Einer GPX-Route folgen</string>
     <string name="gpx_route_desc">Wähle eine .gpx-Datei und das Cockpit zeigt Entfernung und Richtung zum nächsten Punkt, ganz ohne andere App. Abbiegehinweise gibt es nicht, und eine Navigations-App, die gerade führt, hat Vorrang.</string>
     <string name="gpx_route_pick">Datei wählen</string>
@@ -392,7 +410,14 @@
     <string name="settings_sab_mode_rerequest_title">Bei jedem HU_MODE neu anfragen</string>
     <string name="settings_sab_mode_rerequest_desc">Experimentell. Fragt beim Verbinden jedes Mal erneut nach dem Display, wenn das Cockpit seinen Modus meldet, bis es das Display übergibt oder 5 Sekunden vergangen sind. Gilt ab der nächsten Verbindung</string>
     <string name="settings_project_without_grant_title">Ohne Bestätigung anzeigen</string>
-    <string name="settings_project_without_grant_desc">Experimentell. Hat das Cockpit die Übergabe 5 Sekunden nach dem Verbinden nicht bestätigt, werden die Seiten trotzdem gesendet. Die Anzeige in dieser App kann dann vom Cockpit abweichen. Gilt ab der nächsten Verbindung</string>
+    <string name="settings_project_without_grant_desc">Experimentell. Bestätigt das Cockpit die Übergabe bis zum Ende der Wartezeit nicht, werden die Seiten trotzdem gesendet. Die Anzeige der App kann vom Cockpit abweichen. Gilt ab der nächsten Verbindung</string>
+    <string name="settings_welcome_title">Begrüßungsbildschirm</string>
+    <string name="settings_welcome_off">Aus</string>
+    <string name="settings_welcome_on_timeout">Bei Bedarf</string>
+    <string name="settings_welcome_before_request">Immer</string>
+    <string name="settings_welcome_off_desc">Fragt nur nach dem Bildschirm. Gilt ab der nächsten Verbindung</string>
+    <string name="settings_welcome_on_timeout_desc">Gibt das Cockpit den Bildschirm nach 5 Sekunden nicht frei, wird eine Begrüßung gesendet und erneut gefragt. Gilt ab der nächsten Verbindung</string>
+    <string name="settings_welcome_before_request_desc">Experimentell. Sendet eine Begrüßung, bevor nach dem Bildschirm gefragt wird. Gilt ab der nächsten Verbindung</string>
     <string name="settings_app_version_title">OpenSAB-Version</string>
     <string name="settings_app_version_desc">%1$s (Open Source Honda SAB)</string>
     <string name="settings_clean_room_badge">Clean Room</string>
@@ -407,10 +432,12 @@
 
     <!-- Dialogs & Actions -->
     <string name="dialog_forget_vehicle_title">Motorrad entfernen?</string>
-    <string name="dialog_forget_vehicle_desc">Möchtest du das Profil von %1$s (%2$s) wirklich löschen? Du musst es danach neu koppeln.</string>
+    <string name="dialog_forget_vehicle_desc">Profil von %1$s (%2$s) löschen? Der Sicherheitsschlüssel bleibt erhalten, damit du es ohne Zurücksetzen des Cockpits wieder hinzufügen kannst.</string>
+    <string name="dialog_forget_vehicle_erase_key">Auch den Sicherheitsschlüssel löschen</string>
+    <string name="dialog_forget_vehicle_erase_key_warning">Du musst dann die Verbindung am Cockpit zurücksetzen</string>
     <string name="dialog_action_forget">Entfernen</string>
     <string name="dialog_reset_keys_title">Sitzungsschlüssel zurücksetzen?</string>
-    <string name="dialog_reset_keys_desc">Damit werden die Sitzungsschlüssel aller Motorräder gelöscht. Ein neuer Schlüsselaustausch findet nur statt, wenn das Motorrad ihn anfordert: Hat es seinen Teil des Schlüssels noch, verweigert es die Verbindung womöglich, bis seine eigene Kopplung zurückgesetzt ist.</string>
+    <string name="dialog_reset_keys_desc">Damit werden die Sitzungsschlüssel aller Motorräder gelöscht. Ein neuer Schlüsselaustausch findet nur statt, wenn das Motorrad ihn anfordert: Hat es seinen Teil des Schlüssels noch, verweigert es die Verbindung womöglich, bis seine eigene Kopplung zurückgesetzt ist. Das gilt auch für die Schlüssel entfernter Motorräder.</string>
     <string name="dialog_action_reset_keys">Schlüssel zurücksetzen</string>
     <string name="dialog_reset_defaults_title">Auf Standard zurücksetzen?</string>
     <string name="dialog_reset_defaults_desc">Alle Einstellungen der App werden auf die ursprünglichen Werte zurückgesetzt.</string>
@@ -468,6 +495,9 @@
     <string name="notification_channel_name">OpenSAB-Motorradverbindung</string>
     <string name="notification_channel_desc">Zeigt dauerhaft den Verbindungsstatus mit deinem Motorrad</string>
     <string name="notification_connecting_text">Verbindung zum Motorrad wird aufgebaut…</string>
+    <string name="notification_reconnecting_text">Verbindung zum Motorrad wird wiederhergestellt</string>
+    <string name="resume_notice_title">Motorrad verbunden</string>
+    <string name="resume_notice_text">Zum Fortsetzen tippen</string>
     <string name="notification_connected_text">Mit Honda-Motorrad verbunden</string>
     <string name="notification_title">OpenSAB verbunden</string>
 
@@ -542,6 +572,7 @@
     <string name="riding_dash_from_handlebar">Oder halte am Lenker einige Sekunden rechts gedrückt, um OpenSAB zu öffnen</string>
     <string name="riding_dash_unconfirmed">Das Cockpit hat nicht bestätigt, dass es dieses Menü zeigt</string>
     <string name="riding_dash_behind">Das Cockpit zeigt vielleicht noch die vorige Seite</string>
+    <string name="riding_dash_indicators_only">Dieses Cockpit zeigt nur Kontrollsymbole</string>
     <string name="riding_arrival">Ankunft %1$s</string>
     <string name="riding_muted">Stumm</string>
     <string name="riding_call_ringing">Eingehender Anruf</string>
@@ -590,8 +621,8 @@
     <string name="speech_root_navigation_help">Drück %1$s, um die Zielsuche zu öffnen.</string>
     <string name="speech_root_navigation_guiding">Navigation, Zielführung läuft</string>
     <string name="speech_root_navigation_guiding_help">Drück %1$s, um die Navigation zu öffnen.</string>
-    <string name="speech_root_stop_navigation">Navigation beenden</string>
-    <string name="speech_root_stop_navigation_help">Drück %1$s, um die Route zu beenden.</string>
+    <string name="speech_nav_stop">Navigation beenden</string>
+    <string name="speech_nav_stop_help">Drück %1$s, um die Route zu beenden.</string>
     <string name="speech_root_call">Telefon</string>
     <string name="speech_root_call_help">Drück %1$s, um das Anrufmenü zu öffnen.</string>
     <string name="speech_root_message_unread">Nachrichten, Nachricht von %1$s</string>
@@ -693,7 +724,8 @@
     <string name="speech_help_volume_without_arrows">Drück %1$s zum Stummschalten oder %2$s, um zurückzugehen.</string>
     <string name="speech_help_volume_muted_without_arrows">Drück %1$s, um den Ton einzuschalten, oder %2$s, um zurückzugehen.</string>
     <string name="speech_help_weather_no_data">Noch keine Daten. Drück %1$s zum Abrufen oder %2$s, um zurückzugehen.</string>
-    <string name="speech_help_navigation">Drück %1$s, um die Anweisung zu hören, oder %2$s, um zurückzugehen. %5$s und %6$s, Lautstärke.</string>
+    <string name="speech_help_navigation">Drück %1$s, um die Anweisung zu hören, oder %2$s, um zurückzugehen. %5$s und %6$s, Option zum Beenden der Route.</string>
+    <string name="speech_help_navigation_without_stop">Drück %1$s, um die Anweisung zu hören, oder %2$s, um zurückzugehen.</string>
     <string name="speech_help_leave">Drück %2$s, um zurückzugehen.</string>
     <string name="speech_help_list">Mit %5$s und %6$s blätterst du. Drück %2$s, um zurückzugehen.</string>
     <string name="speech_help_voice_results">%5$s und %6$s für weitere Treffer. Drück %2$s, um den Namen neu zu sagen.</string>
@@ -843,6 +875,8 @@
     <string name="cluster_listen_open_app">OpenSAB öffnen (Mikro)</string>
     <string name="cluster_loading">Lädt</string>
     <string name="cluster_music_error">App-Fehler</string>
+    <string name="cluster_welcome_connecting">Verbindung läuft</string>
+    <string name="cluster_call_incoming">Eingehender Anruf</string>
     <string name="cluster_header_ride">Fahrt</string>
     <string name="cluster_ride_recording">Aufzeichnung</string>
     <string name="cluster_ride_paused">Pausiert</string>
