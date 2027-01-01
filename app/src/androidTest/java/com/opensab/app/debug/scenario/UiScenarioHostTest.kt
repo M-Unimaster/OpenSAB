@@ -102,9 +102,11 @@ class UiScenarioHostTest {
             }
             composeTestRule.onNodeWithText(text(R.string.scan_saved_motorcycles, 1)).assertIsDisplayed()
 
+            // The saved row uses the connected identity, which can differ from the scan label.
+            val savedName = (session.state.value as SabSessionState.Connected).vehicle.displayName
             session.stop(SessionOrigin.DASHBOARD)
             composeTestRule.waitUntil { session.state.value is SabSessionState.Disconnected }
-            composeTestRule.onNodeWithText(name).performClick()
+            composeTestRule.onNodeWithText(savedName).performClick()
 
             composeTestRule.onNodeWithText(text(R.string.pairing_cluster_question_title)).assertDoesNotExist()
             composeTestRule.onAllNodesWithText(text(R.string.device_pairing_progress)).onFirst().assertExists()
